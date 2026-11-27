@@ -1,0 +1,1 @@
+gerar uma chave pro arduino : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"

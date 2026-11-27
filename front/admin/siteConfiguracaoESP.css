@@ -1,0 +1,169 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fa;
+    color: #263445;
+}
+
+.container {
+    max-width: 650px;
+    margin: 50px auto;
+    padding: 30px;
+    background-color: #ffffff;
+    border: 1px solid #e5e9ef;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+h1 {
+    font-size: 26px;
+    margin-bottom: 12px;
+}
+
+p {
+    color: #687789;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    font-weight: bold;
+    margin-bottom: 8px;
+    margin-top: 15px;
+}
+
+input {
+    padding: 12px;
+    border: 1px solid #d5dce5;
+    border-radius: 7px;
+    font-size: 15px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #245a9b;
+}
+
+/* Botão principal do formulário */
+button {
+    margin-top: 25px;
+    padding: 13px;
+    background-color: #245a9b;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #194477;
+}
+
+/* Lista de dispositivos */
+.lista-dispositivos {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #dce3ec;
+}
+
+.lista-dispositivos h2 {
+    font-size: 22px;
+    color: #1d416e;
+    margin-bottom: 20px;
+}
+
+.card-dispositivo {
+    background-color: #f5f8fc;
+    border: 1px solid #dce5f0;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 15px;
+}
+
+.card-dispositivo h3 {
+    color: #1d416e;
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.card-dispositivo p {
+    color: #52657a;
+    font-size: 15px;
+    margin: 8px 0;
+}
+
+/* Ações de editar e excluir */
+.acoes-dispositivo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 18px;
+}
+
+.acoes-dispositivo summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: #1d416e;
+    font-size: 14px;
+    list-style: none;
+}
+
+.acoes-dispositivo summary::-webkit-details-marker {
+    display: none;
+}
+
+.acoes-dispositivo img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+/* Formulário de edição */
+.acoes-dispositivo details form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.acoes-dispositivo details form button {
+    width: 100%;
+}
+
+/* Botão de excluir */
+.acoes-dispositivo .botao-excluir {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: #c0392b;
+    font-size: 14px;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.acoes-dispositivo .botao-excluir:hover {
+    background: transparent;
+    opacity: 1;
+}

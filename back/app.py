@@ -1,16 +1,22 @@
 from flask import Flask, request, jsonify, session, send_from_directory, redirect
 import psycopg 
-
+from flask import render_template
 import os
 from dotenv import load_dotenv
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
+from flask import render_template_string
 
 from pathlib import Path
 
+from cryptography.fernet import Fernet
+
 load_dotenv()
+
+chave = os.getenv("FERNET_KEY")
+fernet = Fernet(chave.encode())
 
 app = Flask(__name__)
 
@@ -397,7 +403,125 @@ def obter_mapa_atual():
         nome_arquivo = "maquete.avif"
 
     return send_from_directory(CAMINHO_ADMIN / "img", nome_arquivo)
-            
+
+
+
+@app.route("/configurar-esp", methods=["POST"])
+def configurar_esp():
+
+    if "usuario_id" not in session:
+        return redirect("/admin/login")
+
+    ip = request.form.get("ip")
+    nome = request.form.get("nome")
+    ssid = request.form.get("ssid")
+    senha = request.form.get("senha")
+
+    if not all([ip, nome, ssid, senha]):
+        return "Preencha todos os campos!", 400
+
+    senha_criptografada = fernet.encrypt( senha.encode()).decode()
+
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute(""" INSERT INTO configuracoes_esp (ip, nome, ssid, senha_wifi) VALUES (%s, %s, %s, %s) """, (ip, nome, ssid, senha_criptografada))
+
+    conexao.commit()
+    cursor.close()
+    conexao.close()
+
+    return redirect("/admin/configurar-esp")
+
+
+
+@app.route("/admin/configurar-esp")
+def pagina_configurar_esp():
+
+    if "usuario_id" not in session:
+        return redirect("/admin/login")
+
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        SELECT id, ip, nome, ssid
+        FROM configuracoes_esp
+        ORDER BY id DESC
+    """)
+
+    configuracoes = cursor.fetchall()
+
+    cursor.close()
+    conexao.close()
+
+    return render_template_string(
+        open(CAMINHO_ADMIN / "siteConfiguracaoESP.html", encoding="utf-8").read(),
+        configuracoes=configuracoes
+    )
+
+
+@app.route("/editar-esp/<int:id>", methods=["POST"])
+def editar_esp(id):
+
+    if "usuario_id" not in session:
+        return redirect("/admin/login")
+
+    nome = request.form.get("nome")
+    ip = request.form.get("ip")
+    ssid = request.form.get("ssid")
+    senha = request.form.get("senha")
+
+    if not all([nome, ip, ssid]):
+        return "Preencha nome, IP e Wi-Fi!", 400
+
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    if senha:
+        senha_criptografada = fernet.encrypt(senha.encode()).decode()
+
+        cursor.execute("""
+            UPDATE configuracoes_esp
+            SET nome = %s, ip = %s, ssid = %s, senha_wifi = %s,
+                atualizado_em = CURRENT_TIMESTAMP
+            WHERE id = %s
+        """, (nome, ip, ssid, senha_criptografada, id))
+
+    else:
+        cursor.execute("""
+            UPDATE configuracoes_esp
+            SET nome = %s, ip = %s, ssid = %s,
+                atualizado_em = CURRENT_TIMESTAMP
+            WHERE id = %s
+        """, (nome, ip, ssid, id))
+
+    conexao.commit()
+    cursor.close()
+    conexao.close()
+
+    return redirect("/admin/configurar-esp")
+
+
+@app.route("/excluir-esp/<int:id>", methods=["POST"])
+def excluir_esp(id):
+
+    if "usuario_id" not in session:
+        return redirect("/admin/login")
+
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        DELETE FROM configuracoes_esp
+        WHERE id = %s
+    """, (id,))
+
+    conexao.commit()
+    cursor.close()
+    conexao.close()
+
+    return redirect("/admin/configurar-esp")
 
 if __name__ == "__main__": 
     testar_conexao()

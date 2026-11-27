@@ -32,3 +32,36 @@ CREATE TABLE configuracoes_esp (
     senha_wifi TEXT NOT NULL,
     atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE acessos_atracoes_site_publico (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    atracao_id INTEGER NOT NULL REFERENCES atracoes(id),
+    data_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+---grafana
+
+SELECT
+    a.nome AS atracao,
+    COUNT(*) AS total_escolhas
+FROM acessos_atracoes_site_publico ac
+JOIN atracoes a
+    ON a.id = ac.atracao_id
+GROUP BY a.nome
+ORDER BY total_escolhas DESC;
+
+SELECT
+    COUNT(*) AS total_escolhas
+FROM acessos_atracoes_site_publico
+
+SELECT
+    date_trunc('day', data_acesso) AS time,
+    COUNT(*) AS escolhas
+FROM acessos_atracoes_site_publico
+GROUP BY 1
+ORDER BY 1;
+
+
+SELECT
+    COUNT(DISTINCT atracao_id) AS atracoes_escolhidas
+FROM acessos_atracoes_site_publico;

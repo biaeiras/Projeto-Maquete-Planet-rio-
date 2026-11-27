@@ -425,7 +425,7 @@ def configurar_esp():
     conexao = conectar_banco()
     cursor = conexao.cursor()
 
-    cursor.execute(""" INSERT INTO configuracoes_esp (ip, nome, ssid, senha_wifi) VALUES (%s, %s, %s, %s) """, (ip, nome, ssid, senha_criptografada))
+    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (ip, nome, ssid, senha_wifi) VALUES (%s, %s, %s, %s) """, (ip, nome, ssid, senha_criptografada))
 
     conexao.commit()
     cursor.close()
@@ -446,7 +446,7 @@ def pagina_configurar_esp():
 
     cursor.execute("""
         SELECT id, ip, nome, ssid
-        FROM configuracoes_esp
+        FROM site_configuracoes_esp_atracoes
         ORDER BY id DESC
     """)
 
@@ -482,7 +482,7 @@ def editar_esp(id):
         senha_criptografada = fernet.encrypt(senha.encode()).decode()
 
         cursor.execute("""
-            UPDATE configuracoes_esp
+            UPDATE site_configuracoes_esp_atracoes
             SET nome = %s, ip = %s, ssid = %s, senha_wifi = %s,
                 atualizado_em = CURRENT_TIMESTAMP
             WHERE id = %s
@@ -490,7 +490,7 @@ def editar_esp(id):
 
     else:
         cursor.execute("""
-            UPDATE configuracoes_esp
+            UPDATE site_configuracoes_esp_atracoes
             SET nome = %s, ip = %s, ssid = %s,
                 atualizado_em = CURRENT_TIMESTAMP
             WHERE id = %s
@@ -513,7 +513,7 @@ def excluir_esp(id):
     cursor = conexao.cursor()
 
     cursor.execute("""
-        DELETE FROM configuracoes_esp
+        DELETE FROM site_configuracoes_esp_atracoes
         WHERE id = %s
     """, (id,))
 
@@ -522,6 +522,38 @@ def excluir_esp(id):
     conexao.close()
 
     return redirect("/admin/configurar-esp")
+
+
+@app.route("/registrar-acesso", methods=["POST"])
+def registrar_acesso():
+
+    dados = request.get_json()
+    atracao_id = dados.get("atracao_id")
+
+    if not atracao_id:
+        return jsonify({"mensagem": "Atração não informada."}), 400
+
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            INSERT INTO acessos_atracoes_site_publico (atracao_id)
+            VALUES (%s)
+        """, (atracao_id,))
+
+        conexao.commit()
+        cursor.close()
+        conexao.close()
+
+        return jsonify({"mensagem": "Acesso registrado com sucesso!"
+        }), 201
+
+    except Exception as erro:
+        print("Erro ao registrar acesso:", erro)
+        return jsonify({
+            "mensagem": "Erro ao registrar acesso."
+        }), 500
 
 if __name__ == "__main__": 
     testar_conexao()

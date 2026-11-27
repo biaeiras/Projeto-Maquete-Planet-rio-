@@ -83,16 +83,38 @@ async function carregarAtracoes(){
             botaoEscolher.textContent = "Escolher atração"; 
             botaoEscolher.classList.add("botao-escolher"); 
 
-            botaoEscolher.addEventListener("click", () => {
+            botaoEscolher.addEventListener("click", async () => {
 
                 atracaoSelecionada = {
                     id: atracao.id,
                     nome: atracao.nome
                 };
 
-                alert(`Você escolheu a atração: ${atracaoSelecionada.nome}`);
+                try {
+                    const resposta = await fetch("http://127.0.0.1:5000/registrar-acesso", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            atracao_id: atracaoSelecionada.id
+                        })
+                    });
 
-                console.log("Atração selecionada:", atracaoSelecionada);
+                    const resultado = await resposta.json();
+
+                    if (!resposta.ok) {
+                        throw new Error(resultado.mensagem);
+                    }
+
+                    alert(`Você escolheu a atração: ${atracaoSelecionada.nome}`);
+
+                    console.log("Atração registrada:", atracaoSelecionada);
+
+                } catch (erro) {
+                    console.error("Erro ao registrar escolha:", erro);
+                    alert("Não foi possível registrar sua escolha.");
+                }
 
             });
 

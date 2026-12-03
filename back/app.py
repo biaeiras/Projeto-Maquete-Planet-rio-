@@ -455,10 +455,7 @@ def pagina_configurar_esp():
     cursor.close()
     conexao.close()
 
-    return render_template_string(
-        open(CAMINHO_ADMIN / "siteConfiguracaoESP.html", encoding="utf-8").read(),
-        configuracoes=configuracoes
-    )
+    return render_template_string(open(CAMINHO_ADMIN / "siteConfiguracaoESP.html", encoding="utf-8").read(), configuracoes=configuracoes)
 
 
 @app.route("/editar-esp/<int:id>", methods=["POST"])

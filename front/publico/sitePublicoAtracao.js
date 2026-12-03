@@ -1,27 +1,43 @@
-const containerAtracoes = document.getElementById("atracoes-container"); 
-const detalhesAtracoes = document.getElementById("detalhes-atracao");
-
-const nomeAtracao = document.getElementById("nome-atracao"); 
-const resumoAtracao = document.getElementById("resumo-atracao"); 
-const qtdObras = document.getElementById("quantidade-obras"); 
-
-const obrasContainer = document.getElementById("obras-container"); 
-
-const botaoEnviar = document.getElementById("botao-enviar"); 
+const containerAtracoes = document.getElementById("atracoes-container");
+const templateCard = document.getElementById("template-card");
 
 const modalDetalhes = document.getElementById("modal-detalhes");
 const botaoFecharDetalhes = document.getElementById("fechar-detalhes");
 
+const tituloEtapa = document.getElementById("titulo-etapa");
+const secaoAtracoes = document.getElementById("secao-atracoes");
+const secaoEstrela = document.getElementById("secao-estrela");
+const entradaFixa = document.getElementById("entrada-fixa");
+const subtituloAtracoes = document.getElementById("subtitulo-atracoes");
+const resumoRota = document.getElementById("resumo-rota");
+const origemNome = document.getElementById("origem-nome");
+const rotaResumo = document.getElementById("rota-resumo");
 
-let atracaoSelecionada = null; 
+let etapa = 1;  //etapa 1 = origem , 2 = destino, 3 = estrela
+let origem = null; // tipo = "entrada" ou "atracao", id, nome} 
+let destino = null; // {id, nome}
 
 
 botaoFecharDetalhes.addEventListener("click", () => {
     modalDetalhes.hidden = true;
 });
 
-//Buscando no banco as atracoes 
 
+document.getElementById("botao-entrada").addEventListener("click", () => {
+    origem = { tipo :  "entrada", id: null, nome: "Entrada do museu" };
+    etapa = 2; 
+    atualizarTela(); 
+});
+
+document.getElementById("alterar-origem").addEventListener("click", () => {
+    origem = null; 
+    destino = null; 
+    etapa = 1; 
+    atualizarTela(); 
+});
+
+
+//Buscando no banco as atracoes 
 async function carregarAtracoes(){
 
     try {
@@ -35,104 +51,29 @@ async function carregarAtracoes(){
 
             //Card 
 
-            const card = document.createElement("div"); 
-            card.classList.add("card-atracao"); 
+            const card = templateCard.content.firstElementChild.cloneNode(true); 
+            card.dataset.id = atracao.id;
 
-    
             // Imagem da atração
-            const imagem = document.createElement("img");
+            const imagem = card.querySelector(".card-imagem");
 
             imagem.src = atracao.link_imagem || "/publico/img/semImagem.jpg";
 
             imagem.alt = atracao.link_imagem? atracao.nome  : "Imagem não cadastrada";
 
-            card.appendChild(imagem);
+            card.querySelector(".card-titulo").textContent = atracao.nome;
+            card.querySelector(".card-resumo").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
+            card.querySelector(".card-obras").textContent = "Quantidade de obras: " + (atracao.qtd_obras ?? 0);
 
-             //Conteudo do card 
-
-            const conteudo = document.createElement("div");
-            conteudo.classList.add("card-conteudo");  
-
-
-
-            const titulo = document.createElement("h3"); 
-            titulo.textContent = atracao.nome; 
-
-            const resumo = document.createElement("p"); 
-            resumo.textContent = atracao.resumo || "Conheça essa atração do nosso museu!"; 
-
-            const obras = document.createElement("p");
-            obras.textContent = "Quantidade de obras: "+ (atracao.qtd_obras ?? 0); 
-
-
-            //botões 
-
-            const acoes = document.createElement("div"); 
-            acoes.classList.add("card-acoes"); 
-
-            const botaoDetalhes = document.createElement("button"); 
-            botaoDetalhes.textContent = "Mais detahes"; 
-            botaoDetalhes.classList.add("botao-detalhes"); 
-
-            botaoDetalhes.addEventListener("click", () => {
-                //Abrir modal com os detalhes da obra
-                mostrarDetalhesAtracao(atracao); 
+            card.querySelector(".botao-detalhes").addEventListener("click", () => {
+                mostrarDetalhesAtracao(atracao);
             });
 
-            const botaoEscolher = document.createElement("button");
-            botaoEscolher.textContent = "Escolher atração"; 
-            botaoEscolher.classList.add("botao-escolher"); 
-
-            botaoEscolher.addEventListener("click", async () => {
-
-                atracaoSelecionada = {
-                    id: atracao.id,
-                    nome: atracao.nome
-                };
-
-                try {
-                    const resposta = await fetch("http://127.0.0.1:5000/registrar-acesso", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            atracao_id: atracaoSelecionada.id
-                        })
-                    });
-
-                    const resultado = await resposta.json();
-
-                    if (!resposta.ok) {
-                        throw new Error(resultado.mensagem);
-                    }
-
-                    alert(`Você escolheu a atração: ${atracaoSelecionada.nome}`);
-
-                    console.log("Atração registrada:", atracaoSelecionada);
-
-                } catch (erro) {
-                    console.error("Erro ao registrar escolha:", erro);
-                    alert("Não foi possível registrar sua escolha.");
-                }
-
+            card.querySelector(".botao-escolher").addEventListener("click", () => {
+                escolherAtracao(atracao);
             });
 
-            // colocando os dados no card
-            
-            conteudo.appendChild(titulo); 
-            conteudo.appendChild(resumo); 
-            conteudo.appendChild(obras); 
-            conteudo.appendChild(acoes); 
-
-            card.appendChild(conteudo); 
-
-            acoes.appendChild(botaoDetalhes); 
-            acoes.appendChild(botaoEscolher); 
-
-            card.appendChild(conteudo); 
-
-            containerAtracoes.appendChild(card); 
+            containerAtracoes.appendChild(card);
           
         });
 
@@ -145,23 +86,77 @@ async function carregarAtracoes(){
 
 }
 
+function escolherAtracao(atracao) {
+    if (etapa === 1) {
+        origem = { tipo: "atracao", id: atracao.id, nome: atracao.nome };
+        etapa = 2;
+    } else if (etapa === 2) {
+        destino = { id: atracao.id, nome: atracao.nome };
+        etapa = 3;
+        registrarAcesso(destino.id);
+    }
+    atualizarTela();
+}
+
+async function registrarAcesso(atracaoId) {
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/registrar-acesso", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ atracao_id: atracaoId })
+        });
+        const resultado = await resposta.json();
+        if (!resposta.ok) throw new Error(resultado.mensagem);
+    } catch (erro) {
+        console.error("Erro ao registrar escolha:", erro);
+    }
+}
+
+
 function mostrarDetalhesAtracao(atracao) {
 
-    const modal = document.getElementById("modal-detalhes");
-
     const imagem = document.getElementById("imagem-detalhes");
-    const titulo = document.getElementById("titulo-detalhes");
-    const resumo = document.getElementById("resumo-detalhes");
 
     imagem.src = atracao.link_imagem || "/publico/img/imagem-indisponivel.jpg";
     imagem.alt = atracao.nome;
 
-    titulo.textContent = atracao.nome;
+    document.getElementById("titulo-detalhes").textContent = atracao.nome;
+    document.getElementById("resumo-detalhes").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
 
-    resumo.textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
-
-    modal.hidden = false;
+    modalDetalhes.hidden = false;
 }
 
+// Só liga/desliga o que já existe no HTML
+function atualizarTela() {
+    // indicador de passos
+    document.querySelectorAll(".passo").forEach((passo) => {
+        const numero = Number(passo.dataset.passo);
+        passo.classList.toggle("ativo", numero === etapa);
+        passo.classList.toggle("concluido", numero < etapa);
+    });
+
+    // seções
+    secaoAtracoes.hidden = etapa === 3;
+    secaoEstrela.hidden = etapa !== 3;
+
+    // textos e blocos de cada etapa
+    tituloEtapa.textContent = etapa === 1 ? "De onde você vai partir?" : "Para onde você quer ir?";
+    entradaFixa.hidden = etapa !== 1;
+    subtituloAtracoes.hidden = etapa !== 1;
+    resumoRota.hidden = etapa !== 2;
+
+    if (origem) origemNome.textContent = origem.nome;
+    if (origem && destino) rotaResumo.textContent = `${origem.nome} → ${destino.nome}`;
+
+    // cards: texto do botão e desabilitar a atração de origem
+    document.querySelectorAll(".card-atracao").forEach((card) => {
+        const ehOrigem = etapa === 2 && origem?.tipo === "atracao" && String(origem.id) === card.dataset.id;
+
+        const botao = card.querySelector(".botao-escolher");
+        botao.textContent = etapa === 1 ? "Partir daqui" : "Ir para cá";
+        botao.disabled = ehOrigem;
+        card.classList.toggle("desabilitado", ehOrigem);
+    });
+}
 
 carregarAtracoes(); 

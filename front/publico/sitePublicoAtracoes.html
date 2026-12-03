@@ -15,93 +15,82 @@
   </header>
 
   <main>
-    <section class="lista-atracoes"> 
-      <h2> Escolha sua próxima atração</h2>
+  <ol class="passos">
+    <li class="passo ativo" data-passo="1">1. Origem</li>
+    <li class="passo" data-passo="2">2. Destino</li>
+    <li class="passo" data-passo="3">3. Estrela</li>
+  </ol>
 
-      <div id = "atracoes-container"> 
-        Atrações Aqui
+  <!-- Etapas 1 e 2 -->
+    <section class="lista-atracoes" id="secao-atracoes">
+      <h2 id="titulo-etapa">De onde você vai partir?</h2>
+
+      <div id="resumo-rota" class="resumo-rota" hidden>
+        Origem: <strong id="origem-nome"></strong>
+        <button type="button" id="alterar-origem" class="link-botao">Alterar</button>
       </div>
 
+      <div id="entrada-fixa" class="card-entrada">
+        <div>
+          <h3>Entrada do museu</h3>
+          <p>Comece o trajeto pela entrada principal</p>
+        </div>
+        <button type="button" id="botao-entrada" class="botao-escolher">Partir da entrada</button>
+      </div>
+
+      <p id="subtitulo-atracoes" class="subtitulo">ou escolha uma atração como ponto de partida</p>
+
+      <div id="atracoes-container"></div>
     </section>
 
-    <section id = "detalhes-atracao" hidden> 
-      <h2 id = "nome-atracao"></h2>
-      <p id = "resumo-atracao"></p>
-      <p id="quantidade-obras"></p>
-      <div id = "obras-container"></div>
-
-    
-      <button type = "button" id="botao-enviar"> 
-        Escolher essa atracao
-      </button>
-    
+    <!-- Etapa 3 -->
+    <section id="secao-estrela" hidden>
+      <h2>Escolha sua estrela</h2>
+      <div class="resumo-rota">Rota: <strong id="rota-resumo"></strong></div>
+      <div class="placeholder-estrela">
+        <h3>Em breve</h3>
+        <p>Aqui você vai escolher sua estrela.</p>
+      </div>
     </section>
   </main>
 
-    <!-- Modal de detalhes da atração -->
+  <!-- Modelo do card (o JS só clona e preenche) -->
+  <template id="template-card">
+    <div class="card-atracao">
+      <img class="card-imagem" src="" alt="">
+      <div class="card-conteudo">
+        <h3 class="card-titulo"></h3>
+        <p class="card-resumo"></p>
+        <p class="card-obras"></p>
+        <div class="card-acoes">
+          <button type="button" class="botao-detalhes">Mais detalhes</button>
+          <button type="button" class="botao-escolher">Partir daqui</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
   <div class="modal-detalhes" id="modal-detalhes" hidden>
+    <div class="conteudo-modal-detalhes">
 
-      <div class="conteudo-modal-detalhes">
+      <button type="button" id="fechar-detalhes" class="fechar-detalhes">&times;</button>
 
-          <button type="button" id="fechar-detalhes" class="fechar-detalhes">
-              &times;
-          </button>
+      <img id="imagem-detalhes" src="" alt="Imagem da atração">
 
-          <img id="imagem-detalhes" src="" alt="Imagem da atração">
+      <div class="informacoes-detalhes">
+        <h2 id="titulo-detalhes"></h2>
+        <p id="resumo-detalhes"></p>
 
-          <div class="informacoes-detalhes">
-
-              <h2 id="titulo-detalhes"></h2>
-
-              <p id="resumo-detalhes"></p>
-
-              <div class="informacoes-obras">
-                  <h3>Obras desta atração</h3>
-
-                  <div id="lista-obras">
-                      <p>As informações das obras estarão disponíveis em breve.</p>
-                  </div>
-              </div>
-
+        <div class="informacoes-obras">
+          <h3>Escolha de onde até onde você deseja ir</h3>
+          <div id="lista-obras">
+            <p>As informações das obras estarão disponíveis em breve.</p>
           </div>
-
+        </div>
       </div>
 
+    </div>
   </div>
-
-
-    <!-- Modal de detalhes da atração
-  <div class="modal-detalhes" id="modal-detalhes" hidden>
-
-      <div class="conteudo-modal-detalhes">
-
-          <button type="button" id="fechar-detalhes" class="fechar-detalhes">
-              &times;
-          </button>
-
-          <img id="imagem-detalhes" src="" alt="Imagem da atração">
-
-          <div class="informacoes-detalhes">
-
-              <h2 id="titulo-detalhes"></h2>
-
-              <p id="resumo-detalhes"></p>
-
-              <div class="informacoes-obras">
-                  <h3>Obras desta atração</h3>
-
-                  <div id="lista-obras">
-                      <p>As informações das obras estarão disponíveis em breve.</p>
-                  </div>
-              </div>
-
-          </div>
-
-      </div>
-
-  </div> -->
-
-  
-
+     
 </body>
 </html>

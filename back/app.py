@@ -12,7 +12,7 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
-from mqtt import iniciarMQTT, publicarRota, publicarAtracoes
+from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas
 
 load_dotenv()
 
@@ -103,6 +103,7 @@ def cadastrar_atracao():
         print("TESTE: chamando atualização MQTT")
 
         atualizar_atracoes_mqtt()
+        enviar_coordenada_mqtt(id_atracao)
 
         return jsonify({
             "id": id_atracao,
@@ -237,6 +238,7 @@ def editar_atracao(id):
         conexao.close()
 
         atualizar_atracoes_mqtt()
+        enviar_coordenada_mqtt(id)
 
         if atracao_atualizada is None:
             return jsonify({"mensagem": "Atração não encontrada."}), 404
@@ -595,19 +597,16 @@ def atualizar_atracoes_mqtt():
         conexao = conectar_banco()
         cursor = conexao.cursor()
 
-        cursor.execute(""" SELECT id, nome, coordenada_x, coordenada_y FROM atracoes ORDER BY id""")
+        cursor.execute("""
+            SELECT id, nome FROM atracoes ORDER BY id
+        """)
 
         resultados = cursor.fetchall()
 
         atracoes = [
-        {
-            "id": linha[0],
-            "nome": linha[1],
-            "coordenada_x": float(linha[2]) if linha[2] is not None else None,
-            "coordenada_y": float(linha[3]) if linha[3] is not None else None
-        }
-        for linha in resultados
-         ]
+            {"id": linha[0], "nome": linha[1]}
+            for linha in resultados
+        ]
 
         cursor.close()
         conexao.close()
@@ -617,7 +616,40 @@ def atualizar_atracoes_mqtt():
 
     except Exception as erro:
         print("Erro ao atualizar atrações no MQTT:", erro)
-    
+
+
+def enviar_coordenada_mqtt(id_atracao):
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id, nome, coordenada_x, coordenada_y
+            FROM atracoes
+            WHERE id = %s
+        """, (id_atracao,))
+
+        resultado = cursor.fetchone()
+
+        cursor.close()
+        conexao.close()
+
+        if resultado is None:
+            return
+
+        atracao = {
+            "id": resultado[0],
+            "nome": resultado[1],
+            "coordenada_x": float(resultado[2]) if resultado[2] is not None else None,
+            "coordenada_y": float(resultado[3]) if resultado[3] is not None else None
+        }
+
+        if not publicarCoordenadas(atracao):
+            print("Não foi possível enviar as coordenadas para o MQTT.")
+
+    except Exception as erro:
+        print("Erro ao enviar coordenadas para o MQTT:", erro)
+
 if __name__ == "__main__": 
     testar_conexao()
     iniciarMQTT()

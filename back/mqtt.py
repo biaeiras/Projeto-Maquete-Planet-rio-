@@ -65,9 +65,7 @@ def publicarAtracoes(atracoes):
             "nome": atracao["nome"],
             "led": None,
             "lotacao": None,
-            "cor": None, 
-            "coordenada_x": atracao["coordenada_x"],
-            "coordenada_y": atracao["coordenada_y"]
+            "cor": None
         })
 
     print("Conectado ao MQTT?", cliente.is_connected())
@@ -80,6 +78,25 @@ def publicarAtracoes(atracoes):
     resultado.wait_for_publish(timeout=5)
 
     print("Publicação concluída?", resultado.is_published())
+
+    return resultado.is_published()
+
+
+def publicarCoordenadas(atracao):
+    mensagem = {
+        "id": atracao["id"],
+        "nome": atracao["nome"],
+        "coordenada_x": atracao["coordenada_x"],
+        "coordenada_y": atracao["coordenada_y"]
+    }
+
+    resultado = cliente.publish(
+        "museu/coordenadas",
+        json.dumps(mensagem),
+        qos=1
+    )
+
+    resultado.wait_for_publish(timeout=5)
 
     return resultado.is_published()
 

@@ -56,6 +56,33 @@ def publicarRota(origem, destino):
 
     return resultado.is_published()
 
+def publicarAtracoes(atracoes):
+    mensagem = []
+
+    for atracao in atracoes:
+        mensagem.append({
+            "id": atracao["id"],
+            "nome": atracao["nome"],
+            "led": None,
+            "lotacao": None,
+            "cor": None, 
+            "coordenada_x": atracao["coordenada_x"],
+            "coordenada_y": atracao["coordenada_y"]
+        })
+
+    print("Conectado ao MQTT?", cliente.is_connected())
+    print("Enviando para museu/admin:", json.dumps(mensagem))
+
+    resultado = cliente.publish("museu/admin", json.dumps(mensagem), qos=1)
+
+    print("Código da publicação:", resultado.rc)
+
+    resultado.wait_for_publish(timeout=5)
+
+    print("Publicação concluída?", resultado.is_published())
+
+    return resultado.is_published()
+
 
 cliente.on_message = recebeuMensagem
 

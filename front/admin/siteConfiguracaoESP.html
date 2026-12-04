@@ -21,10 +21,6 @@
 
         <form action="/configurar-esp" method="POST">
 
-            <label for="ip">Endereço IP do ESP32</label>
-
-            <input type="text" id="ip" name="ip" placeholder="192.168.4.1" required >
-
             <label for="nome">Nome do dispositivo</label>
 
             <input type="text" id="nome" name="nome" placeholder="ESP32 - Maquete" required >
@@ -37,70 +33,23 @@
 
             <input type="password" id="senha" name="senha"placeholder="Digite a senha do Wi-Fi" required >
 
+            <h2>Configuração MQTT</h2>
+
+            <label for="mqtt_broker">Servidor MQTT</label>
+            <input type="text" id="mqtt_broker" name="mqtt_broker" value="mqtt.janks.dev.br" required>
+
+            <label for="mqtt_porta">Porta MQTT</label>
+            <input type="number" id="mqtt_porta" name="mqtt_porta" value="8883" required >
+
+            <label for="mqtt_usuario">Usuário MQTT</label>
+            <input type="text" id="mqtt_usuario" name="mqtt_usuario" value="aula" required>
+
+            <label for="mqtt_senha">Senha MQTT</label>
+            <input type="password" id="mqtt_senha" name="mqtt_senha" placeholder="Digite a senha MQTT" required >
+           
             <button type="submit"> Salvar configurações</button>
 
         </form>
-
-       <section class="lista-dispositivos">
-
-            <h2>Dispositivos cadastrados</h2>
-
-            {% for esp in configuracoes %}
-
-                <div class="card-dispositivo">
-
-                    <h3>{{ esp[2] }}</h3>
-
-                    <p><strong>IP:</strong> {{ esp[1] }}</p>
-                    <p><strong>Wi-Fi:</strong> {{ esp[3] }}</p>
-
-                    <div class="acoes-dispositivo">
-
-                        <details>
-                            <summary>
-                                <img src="/admin/img/editar.png" alt="Editar">
-                                Editar
-                            </summary>
-
-                            <form action="/editar-esp/{{ esp[0] }}" method="POST">
-
-                                <label>Nome do dispositivo</label>
-                                <input type="text" name="nome" value="{{ esp[2] }}" required>
-
-                                <label>Endereço IP</label>
-                                <input type="text" name="ip" value="{{ esp[1] }}" required>
-
-                                <label>Wi-Fi</label>
-                                <input type="text" name="ssid" value="{{ esp[3] }}" required>
-
-                                <label>Nova senha do Wi-Fi (opcional)</label>
-                                <input type="password" name="senha" placeholder="Deixe vazio para manter a atual">
-
-                                <button type="submit">Salvar alterações</button>
-
-                            </form>
-                        </details>
-
-                        <form action="/excluir-esp/{{ esp[0] }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este dispositivo?')">
-
-                            <button type="submit" class="botao-excluir">
-                                <img src="/admin/img/excluir.png" alt="Excluir">
-                                Excluir
-                            </button>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
-            {% else %}
-
-                <p>Nenhum dispositivo cadastrado.</p>
-
-            {% endfor %}
-
-        </section>
 
     </main>
 

@@ -12,7 +12,7 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
-from mqtt import iniciarMQTT, publicarRota
+from mqtt import iniciarMQTT, publicarRota, publicarAtracoes
 
 load_dotenv()
 
@@ -99,6 +99,10 @@ def cadastrar_atracao():
 
         cursor.close()
         conexao.close()
+
+        print("TESTE: chamando atualização MQTT")
+
+        atualizar_atracoes_mqtt()
 
         return jsonify({
             "id": id_atracao,
@@ -231,6 +235,8 @@ def editar_atracao(id):
 
         cursor.close()
         conexao.close()
+
+        atualizar_atracoes_mqtt()
 
         if atracao_atualizada is None:
             return jsonify({"mensagem": "Atração não encontrada."}), 404
@@ -414,20 +420,24 @@ def configurar_esp():
     if "usuario_id" not in session:
         return redirect("/admin/login")
 
-    ip = request.form.get("ip")
     nome = request.form.get("nome")
     ssid = request.form.get("ssid")
     senha = request.form.get("senha")
+    mqtt_broker = request.form.get("mqtt_broker")
+    mqtt_porta = request.form.get("mqtt_porta")
+    mqtt_usuario = request.form.get("mqtt_usuario")
+    mqtt_senha = request.form.get("mqtt_senha")
 
-    if not all([ip, nome, ssid, senha]):
+    if not all([nome, ssid, senha, mqtt_broker, mqtt_porta, mqtt_usuario, mqtt_senha ]):
         return "Preencha todos os campos!", 400
 
     senha_criptografada = fernet.encrypt( senha.encode()).decode()
+    mqtt_senha_criptografada = fernet.encrypt(mqtt_senha.encode()).decode()
 
     conexao = conectar_banco()
     cursor = conexao.cursor()
 
-    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (ip, nome, ssid, senha_wifi) VALUES (%s, %s, %s, %s) """, (ip, nome, ssid, senha_criptografada))
+    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (nome, ssid, senha_wifi, mqtt_broker, mqtt_porta, mqtt_usuario, mqtt_senha) VALUES (%s, %s, %s, %s) """, (nome, ssid, senha_criptografada, mqtt_broker, mqtt_porta,mqtt_usuario, mqtt_senha_criptografada ))
 
     conexao.commit()
     cursor.close()
@@ -580,7 +590,33 @@ def enviar_rota():
     except (ValueError, TypeError):
         return jsonify({"erro": "IDs inválidos"}), 400
 
+def atualizar_atracoes_mqtt():
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
 
+        cursor.execute(""" SELECT id, nome, coordenada_x, coordenada_y FROM atracoes ORDER BY id""")
+
+        resultados = cursor.fetchall()
+
+        atracoes = [
+        {
+            "id": linha[0],
+            "nome": linha[1],
+            "coordenada_x": float(linha[2]) if linha[2] is not None else None,
+            "coordenada_y": float(linha[3]) if linha[3] is not None else None
+        }
+        for linha in resultados
+         ]
+
+        cursor.close()
+        conexao.close()
+
+        if not publicarAtracoes(atracoes):
+            print("Não foi possível enviar as atrações para o MQTT.")
+
+    except Exception as erro:
+        print("Erro ao atualizar atrações no MQTT:", erro)
     
 if __name__ == "__main__": 
     testar_conexao()

@@ -88,13 +88,29 @@ async function carregarAtracoes(){
 
 function escolherAtracao(atracao) {
     if (etapa === 1) {
-        origem = { tipo: "atracao", id: atracao.id, nome: atracao.nome };
+        origem = {
+            tipo: "atracao",
+            id: atracao.id,
+            nome: atracao.nome
+        };
+
         etapa = 2;
+
     } else if (etapa === 2) {
-        destino = { id: atracao.id, nome: atracao.nome };
+        destino = {
+            id: atracao.id,
+            nome: atracao.nome
+        };
+
         etapa = 3;
+
         registrarAcesso(destino.id);
+
+        if (origem.id !== null) {
+            enviarRota();
+        }
     }
+
     atualizarTela();
 }
 
@@ -157,6 +173,33 @@ function atualizarTela() {
         botao.disabled = ehOrigem;
         card.classList.toggle("desabilitado", ehOrigem);
     });
+}
+
+async function enviarRota() {
+    try {
+        const resposta = await fetch("/enviar-rota", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                origem: origem.id,
+                destino: destino.id
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(resultado.erro || "Erro ao enviar rota");
+        }
+
+        console.log("Rota enviada:", resultado.mensagem);
+
+    } catch (erro) {
+        console.error("Erro ao enviar rota:", erro);
+        alert("Não foi possível enviar a rota para a maquete.");
+    }
 }
 
 carregarAtracoes(); 

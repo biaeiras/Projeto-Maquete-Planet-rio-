@@ -12,9 +12,11 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
+from mqtt import iniciarMQTT, publicarRota
 
 load_dotenv()
 
+#codificar senha do esp32
 chave = os.getenv("FERNET_KEY")
 fernet = Fernet(chave.encode())
 
@@ -552,9 +554,38 @@ def registrar_acesso():
             "mensagem": "Erro ao registrar acesso."
         }), 500
 
+
+
+@app.route("/enviar-rota", methods=["POST"])
+def enviar_rota():
+    dados = request.get_json()
+
+    if not dados or "origem" not in dados or "destino" not in dados:
+        return jsonify({"erro": "Origem e destino são obrigatórios"}), 400
+
+    try:
+        origem = int(dados["origem"])
+        destino = int(dados["destino"])
+
+        if origem == destino:
+            return jsonify({"erro": "Origem e destino devem ser diferentes"}), 400
+
+        resultado = publicarRota(origem, destino)
+
+        if resultado:
+            return jsonify({"mensagem": "Rota enviada com sucesso!"})
+
+        return jsonify({"erro": "Não foi possível enviar a rota"}), 502
+
+    except (ValueError, TypeError):
+        return jsonify({"erro": "IDs inválidos"}), 400
+
+
+    
 if __name__ == "__main__": 
     testar_conexao()
+    iniciarMQTT()
     criar_usuário_admin()
-    app.run(debug = True)
+    app.run(debug = True, use_reloader=False)
 
 

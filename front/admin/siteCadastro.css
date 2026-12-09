@@ -80,7 +80,8 @@ body {
 }
 
 .area-cadastro,
-.area-lista {
+.area-lista,
+.area-obras {
     width: 100%;
     min-width: 0;
     padding: 28px;
@@ -95,7 +96,8 @@ body {
 ===================================== */
 
 .area-cadastro h2,
-.area-lista h2 {
+.area-lista h2,
+.area-obras h2  {
     font-size: 1.4rem;
     font-weight: 600;
     color: #263445;
@@ -394,6 +396,87 @@ body {
     margin: 15px auto;
     border-radius: 8px;
 }
+
+.circulo-raio {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 2px solid #2196f3;
+    background-color: rgba(33, 150, 243, 0.20);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    display: none;
+    z-index: 2;
+}
+
+.visualizacao-mapa-obras {
+    position: relative;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+#mapa-obras {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+}
+
+#marcadores-obras {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.marcador-obra {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background-color: red;
+    border: 2px solid white;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+}
+
+.item-obra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.item-obra label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.item-obra input:disabled {
+    cursor: not-allowed;
+}
+
+.item-obra button {
+    padding: 5px 10px;
+    border: 1px solid #245a9b;
+    border-radius: 5px;
+    background: white;
+    color: #245a9b;
+    cursor: pointer;
+}
+
+.item-obra button[hidden] {
+    display: none;
+}
+
+
 
 
 @media (max-width: 800px) {

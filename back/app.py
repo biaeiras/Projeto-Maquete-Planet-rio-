@@ -73,6 +73,9 @@ def cadastrar_atracao():
     nome = dados["nome"]
     coordenada_x = dados["coordenada_x"]
     coordenada_y = dados["coordenada_y"]
+    raio = dados["raio"]
+
+    print("Raio recebido pelo Flask:", raio)
 
     try: 
         conexao = conectar_banco()
@@ -87,10 +90,10 @@ def cadastrar_atracao():
             }), 400
             
         cursor.execute("""
-            INSERT INTO atracoes (nome, coordenada_x, coordenada_y)
-            VALUES (%s, %s, %s)
+            INSERT INTO atracoes (nome, coordenada_x, coordenada_y, raio)
+            VALUES (%s, %s, %s, %s)
             RETURNING id;
-        """, (nome, coordenada_x, coordenada_y))
+        """, (nome, coordenada_x, coordenada_y, raio))
 
     
         id_atracao = cursor.fetchone()[0]
@@ -119,6 +122,48 @@ def cadastrar_atracao():
         return jsonify({
             "mensagem": "Erro ao cadastrar atração."
         }), 500
+
+
+@app.route("/obras", methods=["GET"])
+def listar_obras():
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id, titulo, artista, ano, imagem_url, descricao, atracao,
+                   coordenada_x, coordenada_y
+            FROM obra
+            ORDER BY id;
+        """)
+
+        obras = cursor.fetchall()
+
+        cursor.close()
+        conexao.close()
+
+        lista_obras = []
+
+        for obra in obras:
+            lista_obras.append({
+                "id": obra[0],
+                "titulo": obra[1],
+                "artista": obra[2],
+                "ano": obra[3],
+                "imagem_url": obra[4],
+                "descricao": obra[5],
+                "atracao": obra[6],
+                "coordenada_x": obra[7],
+                "coordenada_y": obra[8]
+            })
+
+        return jsonify(lista_obras), 200
+
+    except Exception as erro:
+        print("Erro ao listar obras:", erro)
+        return jsonify({"mensagem": "Erro ao listar obras."}), 500
+
+
     
 @app.route("/atracoes", methods = ["GET"])
 def listar_atracoes():
@@ -128,7 +173,7 @@ def listar_atracoes():
         cursor = conexao.cursor()
 
         cursor.execute("""
-            SELECT id, nome, resumo, link, qtd_obras, coordenada_x, coordenada_y, link_imagem
+            SELECT id, nome, resumo, link, qtd_obras, coordenada_x, coordenada_y, link_imagem, raio
             FROM atracoes
             ORDER BY id;
         """)
@@ -150,7 +195,8 @@ def listar_atracoes():
                 "qtd_obras": atracao[4],
                 "coordenada_x": float(atracao[5]) if atracao[5] is not None else None,
                 "coordenada_y": float(atracao[6]) if atracao[6] is not None else None, 
-                "link_imagem": atracao[7]
+                "link_imagem": atracao[7], 
+                "raio": float(atracao[8]) if atracao[8] is not None else None
             })
 
         return jsonify(listar_atracoes), 200
@@ -215,6 +261,7 @@ def editar_atracao(id):
     nome = dados["nome"]
     coordenada_x = dados["coordenada_x"]
     coordenada_y = dados["coordenada_y"]
+    raio = dados["raio"]
 
     try: 
         conexao = conectar_banco()
@@ -222,14 +269,14 @@ def editar_atracao(id):
 
 
         cursor.execute("""
-                UPDATE atracoes
-                SET nome = %s,
-                    coordenada_x = %s,
-                    coordenada_y = %s
-                WHERE id = %s
-                RETURNING id;
-            """, (nome, coordenada_x, coordenada_y, id))
-
+            UPDATE atracoes
+            SET nome = %s,
+                coordenada_x = %s,
+                coordenada_y = %s,
+                raio = %s
+            WHERE id = %s
+            RETURNING id;
+        """, (nome, coordenada_x, coordenada_y, raio, id))
         atracao_atualizada = cursor.fetchone()
 
         conexao.commit()

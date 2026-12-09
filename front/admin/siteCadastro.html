@@ -40,6 +40,12 @@
           </div> -->
 
           <div class = "campo-localizacao">
+
+            <div>
+              <label for="campo-raio">Raio da atração (%)</label>
+              <input type="number" id="campo-raio" name="raio" min="0.1" max="100" step="0.1" placeholder="Digite o raio da atração" required>
+            </div>
+
             <label for="campo-localizacao">Localização</label>
 
             <p id = "texto-localizacao"> Nenhuma localização selecionada </p>
@@ -58,15 +64,14 @@
 
             <!-- Mapa ao apertar o botão Abrir Mapa -->
 
-            <div class="area-mapa" id = "area-mapa" hidden> 
+            <div class="area-mapa" id="area-mapa" hidden>
               <p>Clique no local da atração</p>
 
-              <div class="mapa-maquete" id = "mapa"> 
-                <img src="/mapa-atual" alt="Mapa da maquete do Planetário">
-                
-                <div id = "marcadores-existentes"></div>
-                
-                <div class = "marcador" id = "marcador"></div>
+              <div class="mapa-maquete" id="mapa"> 
+                  <img src="/mapa-atual" alt="Mapa da maquete do Planetário">
+                  <div id="marcadores-existentes"></div>
+                  <div class="circulo-raio" id="circulo-raio"></div>
+                  <div class="marcador" id="marcador"></div>
               </div>
                 
               <p id = "posicao"> Clique no mapa para escolher a localização</p>
@@ -87,6 +92,7 @@
           <button type="submit" class="btn btn-primary">Adicionar</button>
       
         </form>
+
       </section>
 
       <!-- Lado direito -->
@@ -105,6 +111,42 @@
           </tbody>
         </table>
       </section>
+
+
+       <!-- Caixa de coordenadas das obras -->
+      <section class="area-obras">
+          <h2>Coordenadas das Obras</h2>
+
+          <label for="seletor-atracao-obras">Selecione a atração:</label>
+          <select id="seletor-atracao-obras">
+              <option value="">Escolha uma atração</option>
+          </select>
+
+          <h3>Obras cadastradas</h3>
+
+          <div id="lista-obras"></div>
+
+          <div class="area-mapa-obras">
+            <p>Selecione uma obra e clique no mapa para posicioná-la.</p>
+
+            <div class="visualizacao-mapa-obras">
+
+              <div class="mapa-maquete" id="mapa-obras">
+                  <img src="/mapa-atual" alt="Mapa da maquete do Planetário">
+
+                  <div id="marcadores-atracoes-obras"></div>
+                  <div id="circulo-raio-obras" class="circulo-raio"></div>
+                  <div id="marcadores-obras"></div>
+              </div>
+
+            </div>
+
+            <button type="button" id="salvar-coordenadas-obras">
+                Salvar coordenadas das obras
+            </button>
+          </div>
+      </section>
+
 
       <!-- Modal de edição -->
       <div class="modal" id="modal-edicao" hidden>
@@ -132,11 +174,19 @@
                   </div> -->
 
                   <div class="campo-localizacao">
+
+                      <div>
+                        <label for="raio-edicao">Raio da atração (%)</label>
+                        <input type="number" id="raio-edicao" name="raio" min="0.1" max="100" step="0.1" placeholder="Digite o raio da atração" required>
+                      </div>
+
+
                       <label>Localização</label>
 
                       <p id="texto-localizacao-edicao">
                           Localização atual da atração
                       </p>
+
 
                       <input type="hidden" id="coordenada-x-edicao">
                       <input type="hidden" id="coordenada-y-edicao">
@@ -150,12 +200,14 @@
                           <p>Clique no novo local da atração</p>
 
                           <div class="mapa-maquete" id="mapa-edicao">
-                              <img src="/mapa-atual" alt="Mapa da maquete do Planetário">
+                            <img src="/mapa-atual" alt="Mapa da maquete do Planetário">
 
-                              <div id="marcadores-existentes-edicao"></div>
+                            <div id="marcadores-existentes-edicao"></div>
 
-                              <div class="marcador" id="marcador-edicao"></div>
-                          </div>
+                            <div class="circulo-raio" id="circulo-raio-edicao"></div>
+
+                            <div class="marcador" id="marcador-edicao"></div>
+                        </div>
 
                           <p id="posicao-edicao">
                               Clique no mapa para escolher a localização

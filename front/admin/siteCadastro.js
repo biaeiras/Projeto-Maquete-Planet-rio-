@@ -14,6 +14,10 @@ const textoLocalizacao = document.getElementById("texto-localizacao");
 const campoX = document.getElementById("coordenada-x");
 const campoY = document.getElementById("coordenada-y");
 
+const campoRaio = document.getElementById("campo-raio");
+const campoRaioEdicao = document.getElementById("raio-edicao");
+const circuloRaio = document.getElementById("circulo-raio");
+
 const localizacaoEscolhida = document.getElementById("localizacao-escolhida");
 const resumoLocalizacao = document.getElementById("resumo-localizacao");
 
@@ -24,6 +28,13 @@ const botaoCancelarEdicao = document.getElementById("cancelar-edicao");
 const formularioEdicao = document.getElementById("formulario-edicao"); 
 
 const botaoSair = document.getElementById("botao-sair"); 
+
+const mapaObras = document.getElementById("mapa-obras");
+
+let coordenadasObras = [];
+let dadosAtracaoObras = null;
+
+
 
 let coordenadaX = null;
 let coordenadaY = null;
@@ -62,6 +73,13 @@ const preVisualizacaoMapa = document.getElementById("previsualizacao-mapa");
 const botaoSalvarMapa = document.getElementById("salvar-mapa"); 
 
 
+const seletorAtracaoObras = document.getElementById("seletor-atracao-obras");
+
+seletorAtracaoObras.addEventListener("change", () => {
+    carregarObras();
+    carregarMapaObras();
+});
+
 //abrir ou fechar o mapa
 botaoabrir.addEventListener("click", () => {
     areaMapa.hidden = !areaMapa.hidden; 
@@ -72,6 +90,10 @@ botaoabrir.addEventListener("click", () => {
 });
 
 mapa.addEventListener("click", (evento) => {
+
+  if (document.querySelector("#lista-obras input:checked")) {
+        return;
+    }
   const retangulo = mapa.getBoundingClientRect();
 
   coordenadaX =((evento.clientX - retangulo.left) / retangulo.width) * 100;
@@ -82,7 +104,22 @@ mapa.addEventListener("click", (evento) => {
   marcador.style.left = coordenadaX + "%";
   marcador.style.top = coordenadaY + "%";
   marcador.style.display = "block";
-  
+
+
+  const raio = Number(campoRaio.value);
+
+  if (raio > 0) {
+      const retangulo = mapa.getBoundingClientRect();
+      const raioPixels = (raio / 100) * Math.min(retangulo.width, retangulo.height);
+      const diametro = raioPixels * 2;
+
+      circuloRaio.style.width = diametro + "px";
+      circuloRaio.style.height = diametro + "px";
+      circuloRaio.style.left = coordenadaX + "%";
+      circuloRaio.style.top = coordenadaY + "%";
+      circuloRaio.style.display = "block";
+  }
+    
 
   posicao.textContent =  `Ponto escolhido: X = ${coordenadaX.toFixed(1)}%, Y = ${coordenadaY.toFixed(1)}%`;
 
@@ -117,6 +154,7 @@ botaoCancelar.addEventListener("click", () => {
 formulario.addEventListener("submit", async(evento) => {evento.preventDefault(); 
 
   const nome = document.getElementById("campo-nome").value; 
+  const raio = campoRaio.value;
   const coordenadaX = document.getElementById("coordenada-x").value; 
   const coordenadaY = document.getElementById("coordenada-y").value; 
 
@@ -143,6 +181,7 @@ formulario.addEventListener("submit", async(evento) => {evento.preventDefault();
 
   const dados = {
     nome: nome, 
+    raio: Number(raio), 
     coordenada_x: Number(coordenadaX), 
     coordenada_y: Number(coordenadaY)
   }; 
@@ -164,6 +203,7 @@ formulario.addEventListener("submit", async(evento) => {evento.preventDefault();
 
       formulario.reset(); 
       carregarAtracoes();
+      carregarAtracoesNoSeletor();
       mostrarMarcadoresExistentes();
       
     }
@@ -182,11 +222,13 @@ formulario.addEventListener("submit", async(evento) => {evento.preventDefault();
 formularioEdicao.addEventListener("submit", async(evento) => {evento.preventDefault(); 
 
   const nome = document.getElementById("nome-edicao").value; 
+  const raio = campoRaioEdicao.value;
   const coordenadaX = document.getElementById("coordenada-x-edicao").value; 
   const coordenadaY = document.getElementById("coordenada-y-edicao").value; 
 
   const dados = {
     nome: nome, 
+    raio: Number(raio),
     coordenada_x: Number(coordenadaX), 
     coordenada_y: Number(coordenadaY)
   }; 
@@ -276,6 +318,7 @@ async function carregarAtracoes() {
                 idAtracaoEditando = atracao.id; 
 
                 document.getElementById("nome-edicao").value = atracao.nome;
+                campoRaioEdicao.value = atracao.raio;
 
                 document.getElementById("coordenada-x-edicao").value = atracao.coordenada_x;
                 document.getElementById("coordenada-y-edicao").value = atracao.coordenada_y;
@@ -334,7 +377,10 @@ function fecharModalEdicao(){
 
 
 carregarAtracoes();
+carregarAtracoesNoSeletor();
+carregarObras();
 botaoFecharModal.addEventListener("click", fecharModalEdicao); 
+
 botaoCancelarEdicao.addEventListener("click", fecharModalEdicao);
 
 //abrir ou fechar o mapa de edicao
@@ -515,4 +561,182 @@ botaoSalvarMapa.addEventListener("click", async () => {
         console.error("Erro ao salvar mapa:", erro);
         alert("Não foi possível salvar o mapa.");
     }
+});
+
+async function carregarAtracoesNoSeletor() {
+    const seletor = document.getElementById("seletor-atracao-obras");
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/atracoes");
+        const atracoes = await resposta.json();
+
+        seletor.innerHTML = '<option value="">Escolha uma atração</option>';
+
+        atracoes.forEach((atracao) => {
+            const opcao = document.createElement("option");
+
+            opcao.value = atracao.id;
+            opcao.textContent = atracao.nome;
+
+            seletor.appendChild(opcao);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar atrações no seletor:", erro);
+    }
+}
+
+async function carregarObras() {
+    const listaObras = document.getElementById("lista-obras");
+    const seletor = document.getElementById("seletor-atracao-obras");
+
+    if (seletor.value === "") {
+        listaObras.innerHTML = "Selecione uma atração primeiro.";
+        return;
+    }
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/obras");
+        const obras = await resposta.json();
+
+        listaObras.innerHTML = "";
+
+        const atracaoSelecionada = seletor.options[seletor.selectedIndex].text;
+
+        obras.forEach((obra) => {
+
+            if (obra.atracao !== atracaoSelecionada) {
+                return;
+            }
+            
+
+            const item = document.createElement("div");
+
+            item.innerHTML = `
+                <label>
+                    <input type="checkbox" value="${obra.id}">
+                    ${obra.titulo} - ${obra.artista}
+                </label>
+            `;
+
+            listaObras.appendChild(item);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar obras:", erro);
+    }
+}
+
+
+async function carregarMapaObras() {
+    const mapaObras = document.getElementById("mapa-obras");
+    const circulo = document.getElementById("circulo-raio-obras");
+    const marcadores = document.getElementById("marcadores-atracoes-obras");
+    const idAtracao = seletorAtracaoObras.value;
+
+    marcadores.innerHTML = "";
+    circulo.style.display = "none";
+
+    if (idAtracao === "") {
+        return;
+    }
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/atracoes");
+        const atracoes = await resposta.json();
+
+        const atracao = atracoes.find(item => item.id == idAtracao);
+
+        dadosAtracaoObras = atracao;
+
+        if (!atracao) {
+            return;
+        }
+
+        // Mantém o mapa inteiro visível, sem zoom ou recorte.
+        mapaObras.style.width = "100%";
+        mapaObras.style.left = "0";
+        mapaObras.style.top = "0";
+
+        // Mostra o marcador da atração selecionada.
+        const marcador = document.createElement("div");
+        marcador.classList.add("marcador-existente");
+        marcador.style.left = atracao.coordenada_x + "%";
+        marcador.style.top = atracao.coordenada_y + "%";
+
+        marcadores.appendChild(marcador);
+
+        // Desenha o círculo usando a mesma escala do mapa de cadastro.
+        const retangulo = mapaObras.getBoundingClientRect();
+
+        const raioPixels = (Number(atracao.raio) / 100) *
+            Math.min(retangulo.width, retangulo.height);
+
+        circulo.style.width = (raioPixels * 2) + "px";
+        circulo.style.height = (raioPixels * 2) + "px";
+        circulo.style.left = atracao.coordenada_x + "%";
+        circulo.style.top = atracao.coordenada_y + "%";
+        circulo.style.display = "block";
+
+    } catch (erro) {
+        console.error("Erro ao carregar o mapa das obras:", erro);
+    }
+}
+
+mapaObras.addEventListener("click", (evento) => {
+
+    console.log("CLIQUE NO MAPA DETECTADO!");
+
+    const obraSelecionada = document.querySelector("#lista-obras input:checked");
+
+    if (!obraSelecionada) {
+        alert("Selecione uma obra primeiro.");
+        return;
+    }
+
+    if (!dadosAtracaoObras) {
+        alert("Selecione uma atração primeiro.");
+        return;
+    }
+
+    const retangulo = mapaObras.getBoundingClientRect();
+
+    // Calcula a posição do clique em porcentagem.
+    const x = ((evento.clientX - retangulo.left) / retangulo.width) * 100;
+    const y = ((evento.clientY - retangulo.top) / retangulo.height) * 100;
+
+    // Calcula a distância entre o clique e o centro da atração.
+    const diferencaX = (x - Number(dadosAtracaoObras.coordenada_x)) / 100 * retangulo.width;
+    const diferencaY = (y - Number(dadosAtracaoObras.coordenada_y)) / 100 * retangulo.height;
+
+    const distancia = Math.sqrt(
+        diferencaX ** 2 + diferencaY ** 2
+    );
+
+    // Calcula o raio permitido em pixels.
+    const raioPixels = (Number(dadosAtracaoObras.raio) / 100) *
+        Math.min(retangulo.width, retangulo.height);
+
+    // Impede posicionamento fora do raio.
+    if (distancia > raioPixels) {
+        alert("Não é possível posicionar a obra fora da área da atração!");
+        return;
+    }
+
+    // Guarda as coordenadas da obra.
+    coordenadasObras.push({
+        id: Number(obraSelecionada.value),
+        x: Number(x.toFixed(2)),
+        y: Number(y.toFixed(2))
+    });
+
+    // Cria o marcador da obra no mapa.
+    const marcador = document.createElement("div");
+    marcador.classList.add("marcador-obra");
+    marcador.style.left = x + "%";
+    marcador.style.top = y + "%";
+
+    document.getElementById("marcadores-obras").appendChild(marcador);
+
+    obraSelecionada.checked = false;
 });

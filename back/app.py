@@ -12,9 +12,11 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
+from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas
 
 load_dotenv()
 
+#codificar senha do esp32
 chave = os.getenv("FERNET_KEY")
 fernet = Fernet(chave.encode())
 
@@ -71,6 +73,9 @@ def cadastrar_atracao():
     nome = dados["nome"]
     coordenada_x = dados["coordenada_x"]
     coordenada_y = dados["coordenada_y"]
+    raio = dados["raio"]
+
+    print("Raio recebido pelo Flask:", raio)
 
     try: 
         conexao = conectar_banco()
@@ -85,10 +90,10 @@ def cadastrar_atracao():
             }), 400
             
         cursor.execute("""
-            INSERT INTO atracoes (nome, coordenada_x, coordenada_y)
-            VALUES (%s, %s, %s)
+            INSERT INTO atracoes (nome, coordenada_x, coordenada_y, raio)
+            VALUES (%s, %s, %s, %s)
             RETURNING id;
-        """, (nome, coordenada_x, coordenada_y))
+        """, (nome, coordenada_x, coordenada_y, raio))
 
     
         id_atracao = cursor.fetchone()[0]
@@ -97,6 +102,11 @@ def cadastrar_atracao():
 
         cursor.close()
         conexao.close()
+
+        print("TESTE: chamando atualização MQTT")
+
+        atualizar_atracoes_mqtt()
+        enviar_coordenada_mqtt(id_atracao)
 
         return jsonify({
             "id": id_atracao,
@@ -112,6 +122,48 @@ def cadastrar_atracao():
         return jsonify({
             "mensagem": "Erro ao cadastrar atração."
         }), 500
+
+
+@app.route("/obras", methods=["GET"])
+def listar_obras():
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id, titulo, artista, ano, imagem_url, descricao, atracao,
+                   coordenada_x, coordenada_y
+            FROM obra
+            ORDER BY id;
+        """)
+
+        obras = cursor.fetchall()
+
+        cursor.close()
+        conexao.close()
+
+        lista_obras = []
+
+        for obra in obras:
+            lista_obras.append({
+                "id": obra[0],
+                "titulo": obra[1],
+                "artista": obra[2],
+                "ano": obra[3],
+                "imagem_url": obra[4],
+                "descricao": obra[5],
+                "atracao": obra[6],
+                "coordenada_x": obra[7],
+                "coordenada_y": obra[8]
+            })
+
+        return jsonify(lista_obras), 200
+
+    except Exception as erro:
+        print("Erro ao listar obras:", erro)
+        return jsonify({"mensagem": "Erro ao listar obras."}), 500
+
+
     
 @app.route("/atracoes", methods = ["GET"])
 def listar_atracoes():
@@ -121,7 +173,7 @@ def listar_atracoes():
         cursor = conexao.cursor()
 
         cursor.execute("""
-            SELECT id, nome, resumo, link, qtd_obras, coordenada_x, coordenada_y, link_imagem
+            SELECT id, nome, resumo, link, qtd_obras, coordenada_x, coordenada_y, link_imagem, raio
             FROM atracoes
             ORDER BY id;
         """)
@@ -143,7 +195,8 @@ def listar_atracoes():
                 "qtd_obras": atracao[4],
                 "coordenada_x": float(atracao[5]) if atracao[5] is not None else None,
                 "coordenada_y": float(atracao[6]) if atracao[6] is not None else None, 
-                "link_imagem": atracao[7]
+                "link_imagem": atracao[7], 
+                "raio": float(atracao[8]) if atracao[8] is not None else None
             })
 
         return jsonify(listar_atracoes), 200
@@ -208,6 +261,7 @@ def editar_atracao(id):
     nome = dados["nome"]
     coordenada_x = dados["coordenada_x"]
     coordenada_y = dados["coordenada_y"]
+    raio = dados["raio"]
 
     try: 
         conexao = conectar_banco()
@@ -215,20 +269,23 @@ def editar_atracao(id):
 
 
         cursor.execute("""
-                UPDATE atracoes
-                SET nome = %s,
-                    coordenada_x = %s,
-                    coordenada_y = %s
-                WHERE id = %s
-                RETURNING id;
-            """, (nome, coordenada_x, coordenada_y, id))
-
+            UPDATE atracoes
+            SET nome = %s,
+                coordenada_x = %s,
+                coordenada_y = %s,
+                raio = %s
+            WHERE id = %s
+            RETURNING id;
+        """, (nome, coordenada_x, coordenada_y, raio, id))
         atracao_atualizada = cursor.fetchone()
 
         conexao.commit()
 
         cursor.close()
         conexao.close()
+
+        atualizar_atracoes_mqtt()
+        enviar_coordenada_mqtt(id)
 
         if atracao_atualizada is None:
             return jsonify({"mensagem": "Atração não encontrada."}), 404
@@ -412,20 +469,24 @@ def configurar_esp():
     if "usuario_id" not in session:
         return redirect("/admin/login")
 
-    ip = request.form.get("ip")
     nome = request.form.get("nome")
     ssid = request.form.get("ssid")
     senha = request.form.get("senha")
+    mqtt_broker = request.form.get("mqtt_broker")
+    mqtt_porta = request.form.get("mqtt_porta")
+    mqtt_usuario = request.form.get("mqtt_usuario")
+    mqtt_senha = request.form.get("mqtt_senha")
 
-    if not all([ip, nome, ssid, senha]):
+    if not all([nome, ssid, senha, mqtt_broker, mqtt_porta, mqtt_usuario, mqtt_senha ]):
         return "Preencha todos os campos!", 400
 
     senha_criptografada = fernet.encrypt( senha.encode()).decode()
+    mqtt_senha_criptografada = fernet.encrypt(mqtt_senha.encode()).decode()
 
     conexao = conectar_banco()
     cursor = conexao.cursor()
 
-    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (ip, nome, ssid, senha_wifi) VALUES (%s, %s, %s, %s) """, (ip, nome, ssid, senha_criptografada))
+    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (nome, ssid, senha_wifi, mqtt_broker, mqtt_porta, mqtt_usuario, mqtt_senha) VALUES (%s, %s, %s, %s) """, (nome, ssid, senha_criptografada, mqtt_broker, mqtt_porta,mqtt_usuario, mqtt_senha_criptografada ))
 
     conexao.commit()
     cursor.close()
@@ -455,10 +516,7 @@ def pagina_configurar_esp():
     cursor.close()
     conexao.close()
 
-    return render_template_string(
-        open(CAMINHO_ADMIN / "siteConfiguracaoESP.html", encoding="utf-8").read(),
-        configuracoes=configuracoes
-    )
+    return render_template_string(open(CAMINHO_ADMIN / "siteConfiguracaoESP.html", encoding="utf-8").read(), configuracoes=configuracoes)
 
 
 @app.route("/editar-esp/<int:id>", methods=["POST"])
@@ -555,9 +613,94 @@ def registrar_acesso():
             "mensagem": "Erro ao registrar acesso."
         }), 500
 
+
+
+@app.route("/enviar-rota", methods=["POST"])
+def enviar_rota():
+    dados = request.get_json()
+
+    if not dados or "origem" not in dados or "destino" not in dados:
+        return jsonify({"erro": "Origem e destino são obrigatórios"}), 400
+
+    try:
+        origem = int(dados["origem"])
+        destino = int(dados["destino"])
+
+        if origem == destino:
+            return jsonify({"erro": "Origem e destino devem ser diferentes"}), 400
+
+        resultado = publicarRota(origem, destino)
+
+        if resultado:
+            return jsonify({"mensagem": "Rota enviada com sucesso!"})
+
+        return jsonify({"erro": "Não foi possível enviar a rota"}), 502
+
+    except (ValueError, TypeError):
+        return jsonify({"erro": "IDs inválidos"}), 400
+
+def atualizar_atracoes_mqtt():
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id, nome FROM atracoes ORDER BY id
+        """)
+
+        resultados = cursor.fetchall()
+
+        atracoes = [
+            {"id": linha[0], "nome": linha[1]}
+            for linha in resultados
+        ]
+
+        cursor.close()
+        conexao.close()
+
+        if not publicarAtracoes(atracoes):
+            print("Não foi possível enviar as atrações para o MQTT.")
+
+    except Exception as erro:
+        print("Erro ao atualizar atrações no MQTT:", erro)
+
+
+def enviar_coordenada_mqtt(id_atracao):
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id, nome, coordenada_x, coordenada_y
+            FROM atracoes
+            WHERE id = %s
+        """, (id_atracao,))
+
+        resultado = cursor.fetchone()
+
+        cursor.close()
+        conexao.close()
+
+        if resultado is None:
+            return
+
+        atracao = {
+            "id": resultado[0],
+            "nome": resultado[1],
+            "coordenada_x": float(resultado[2]) if resultado[2] is not None else None,
+            "coordenada_y": float(resultado[3]) if resultado[3] is not None else None
+        }
+
+        if not publicarCoordenadas(atracao):
+            print("Não foi possível enviar as coordenadas para o MQTT.")
+
+    except Exception as erro:
+        print("Erro ao enviar coordenadas para o MQTT:", erro)
+
 if __name__ == "__main__": 
     testar_conexao()
+    iniciarMQTT()
     criar_usuário_admin()
-    app.run(debug = True)
+    app.run(debug = True, use_reloader=False)
 
 

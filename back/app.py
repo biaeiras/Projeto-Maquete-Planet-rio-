@@ -12,7 +12,7 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
-from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas
+from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas, publicarEstrela
 
 load_dotenv()
 
@@ -696,6 +696,23 @@ def enviar_coordenada_mqtt(id_atracao):
 
     except Exception as erro:
         print("Erro ao enviar coordenadas para o MQTT:", erro)
+
+
+@app.route("/enviar-estrela", methods=["POST"])
+def enviar_estrela():
+    dados = request.get_json()
+
+    estrela = dados.get("estrela", "").strip()
+
+    if not estrela:
+        return jsonify({"erro": "Digite uma estrela ou constelação"}), 400
+
+    sucesso = publicarEstrela(estrela)
+
+    if sucesso:
+        return jsonify({"mensagem": "Estrela enviada com sucesso!"})
+
+    return jsonify({"erro": "Não foi possível enviar a estrela"}), 500
 
 if __name__ == "__main__": 
     testar_conexao()

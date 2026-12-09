@@ -17,6 +17,43 @@ let etapa = 1;  //etapa 1 = origem , 2 = destino, 3 = estrela
 let origem = null; // tipo = "entrada" ou "atracao", id, nome} 
 let destino = null; // {id, nome}
 
+// Pesquisa de estrela
+const campoEstrela = document.getElementById("campo-estrela");
+const botaoEstrela = document.getElementById("botao-pesquisar-estrela");
+const mensagemEstrela = document.getElementById("mensagem-estrela");
+
+botaoEstrela.addEventListener("click", async () => {
+    const estrelaDigitada = campoEstrela.value.trim();
+
+    if (estrelaDigitada === "") {
+        mensagemEstrela.textContent = "Digite o nome ou código de uma constelação.";
+        return;
+    }
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/enviar-estrela", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                estrela: estrelaDigitada
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(resultado.erro);
+        }
+
+        mensagemEstrela.textContent = "Pesquisa enviada com sucesso!";
+
+    } catch (erro) {
+        console.error("Erro ao enviar estrela:", erro);
+        mensagemEstrela.textContent = "Não foi possível enviar a pesquisa.";
+    }
+});
 
 botaoFecharDetalhes.addEventListener("click", () => {
     modalDetalhes.hidden = true;

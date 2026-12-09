@@ -303,6 +303,53 @@ main {
     color: #687789;
 }
 
+/* Pesquisa de estrelas */
+
+.pesquisa-estrela {
+    margin-top: 25px;
+    padding: 30px;
+    background-color: white;
+    border: 1px solid #e1e5eb;
+    border-radius: 12px;
+}
+
+.pesquisa-estrela h3 {
+    margin-top: 0;
+    color: #303d50;
+}
+
+.pesquisa-estrela p {
+    color: #687586;
+}
+
+.campo-pesquisa-estrela {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.campo-pesquisa-estrela input {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #cbd2dc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.campo-pesquisa-estrela button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    background-color: #28609b;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.campo-pesquisa-estrela button:hover {
+    background-color: #1d4c7c;
+}
+
 [hidden] {
     display: none !important;
 }

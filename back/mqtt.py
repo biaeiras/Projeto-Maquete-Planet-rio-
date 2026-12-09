@@ -1,4 +1,3 @@
-
 import os
 import json
 import time
@@ -100,6 +99,22 @@ def publicarCoordenadas(atracao):
 
     return resultado.is_published()
 
+# Publica a estrela escolhida pelo visitante
+def publicarEstrela(estrela):
+    mensagem = {
+        "modo": "estrela",
+        "estrela": estrela
+    }
+
+    resultado = cliente.publish(
+        "museu/estrela",
+        json.dumps(mensagem),
+        qos=1
+    )
+
+    resultado.wait_for_publish(timeout=5)
+
+    return resultado.is_published()
 
 cliente.on_message = recebeuMensagem
 

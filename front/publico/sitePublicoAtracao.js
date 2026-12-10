@@ -166,18 +166,92 @@ async function registrarAcesso(atracaoId) {
 }
 
 
-function mostrarDetalhesAtracao(atracao) {
+
+async function mostrarDetalhesAtracao(atracao) {
 
     const imagem = document.getElementById("imagem-detalhes");
+    const listaObras = document.getElementById("lista-obras");
 
     imagem.src = atracao.link_imagem || "/publico/img/imagem-indisponivel.jpg";
     imagem.alt = atracao.nome;
 
     document.getElementById("titulo-detalhes").textContent = atracao.nome;
-    document.getElementById("resumo-detalhes").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
+    document.getElementById("resumo-detalhes").textContent =
+        atracao.resumo || "Conheça essa atração do nosso museu!";
+
+    // Mostra uma mensagem enquanto busca as obras.
+    listaObras.innerHTML = "<p>Carregando obras...</p>";
 
     modalDetalhes.hidden = false;
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/obras");
+
+        if (!resposta.ok) {
+            throw new Error("Não foi possível buscar as obras.");
+        }
+
+        const obras = await resposta.json();
+
+        // Mostra somente as obras relacionadas à atração selecionada.
+        const obrasAtracao = obras.filter(obra =>
+            obra.atracao === atracao.nome
+        );
+
+        listaObras.innerHTML = "";
+
+        if (obrasAtracao.length === 0) {
+            listaObras.innerHTML = "<p>Nenhuma obra cadastrada nesta atração.</p>";
+            return;
+        }
+
+        obrasAtracao.forEach(obra => {
+
+            const cardObra = document.createElement("div");
+            cardObra.classList.add("card-obra-publica");
+            const imagemObra = document.createElement("img");
+
+            imagemObra.src = obra.imagem_url || "/publico/img/semImagem.jpg";
+            imagemObra.alt = obra.titulo || "Imagem da obra";
+
+            // Se a imagem não carregar, mostra a imagem padrão.
+            imagemObra.onerror = function() {
+                this.onerror = null;
+                this.src = "/publico/img/semImagem.jpg";
+            };
+
+            const tituloObra = document.createElement("h4");
+            tituloObra.textContent = obra.titulo || "Obra sem título";
+
+            const artistaObra = document.createElement("p");
+            artistaObra.textContent = "Artista: " + (obra.artista || "Não informado");
+
+            const anoObra = document.createElement("p");
+            anoObra.textContent = "Ano: " + (obra.ano || "Não informado");
+
+            const descricaoObra = document.createElement("p");
+            descricaoObra.textContent = obra.descricao || "Descrição não disponível.";
+
+            const curiosidadesObra = document.createElement("p");
+            curiosidadesObra.textContent =
+                "Curiosidades: " + (obra.curiosidades || "Não disponível.");
+
+            cardObra.appendChild(imagemObra);
+            cardObra.appendChild(tituloObra);
+            cardObra.appendChild(artistaObra);
+            cardObra.appendChild(anoObra);
+            cardObra.appendChild(descricaoObra);
+            cardObra.appendChild(curiosidadesObra);
+
+            listaObras.appendChild(cardObra);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar obras:", erro);
+        listaObras.innerHTML = "<p>Não foi possível carregar as obras.</p>";
+    }
 }
+
 
 // Só liga/desliga o que já existe no HTML
 function atualizarTela() {

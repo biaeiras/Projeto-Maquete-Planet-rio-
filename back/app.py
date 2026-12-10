@@ -714,6 +714,59 @@ def enviar_estrela():
 
     return jsonify({"erro": "Não foi possível enviar a estrela"}), 500
 
+
+
+@app.route("/salvar-coordenadas-obras", methods=["POST"])
+def salvar_coordenadas_obras():
+
+    if "usuario_id" not in session:
+        return jsonify({ "mensagem": "Faça login para continuar." }), 401
+
+    dados = request.get_json()
+
+    if not dados or "obras" not in dados:
+        return jsonify({ "mensagem": "Nenhuma coordenada foi enviada." }), 400
+
+    obras = dados["obras"]
+
+    if not obras:
+        return jsonify({ "mensagem": "Posicione pelo menos uma obra no mapa."}), 400
+
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        for obra in obras:
+            cursor.execute("""
+                UPDATE obra
+                SET coordenada_x = %s,
+                    coordenada_y = %s
+                WHERE id = %s
+            """, (
+                obra["x"],
+                obra["y"],
+                obra["id"]
+            ))
+
+        conexao.commit()
+
+        cursor.close()
+        conexao.close()
+
+        return jsonify({ "mensagem": "Coordenadas das obras salvas com sucesso!" }), 200
+
+    except Exception as erro:
+        print("Erro ao salvar coordenadas das obras:", erro)
+
+        conexao.rollback()
+        cursor.close()
+        conexao.close()
+
+        return jsonify({
+            "mensagem": "Erro ao salvar coordenadas das obras."
+        }), 500
+
+
 if __name__ == "__main__": 
     testar_conexao()
     iniciarMQTT()

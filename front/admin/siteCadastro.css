@@ -74,9 +74,24 @@ body {
 .painel-admin {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 40px;
+    grid-template-areas:
+        "cadastro lista"
+        "obras lista";
+    gap: 24px 40px;
     align-items: start;
     width: 100%;
+}
+
+.area-cadastro {
+    grid-area: cadastro;
+}
+
+.area-lista {
+    grid-area: lista;
+}
+
+.area-obras {
+    grid-area: obras;
 }
 
 .area-cadastro,
@@ -414,7 +429,8 @@ body {
     position: relative;
     width: 100%;
     height: auto;
-    overflow: visible;
+    overflow: hidden;
+    border-radius: 8px;
 }
 
 #mapa-obras {
@@ -422,6 +438,8 @@ body {
     top: auto;
     left: auto;
     width: 100%;
+    transition: transform 0.3s ease;
+    transform-origin: 0 0;
 }
 
 #marcadores-obras {
@@ -436,13 +454,20 @@ body {
 
 .marcador-obra {
     position: absolute;
-    width: 14px;
-    height: 14px;
-    background-color: red;
+    width: 24px;
+    height: 24px;
+    background-color: #dc3545;
     border: 2px solid white;
     border-radius: 50%;
     transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
     z-index: 6;
+    pointer-events: none;
 }
 
 .item-obra {
@@ -476,6 +501,27 @@ body {
     display: none;
 }
 
+#botao-salvar-coordenadas {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+    background-color: #245a9b;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#botao-salvar-coordenadas:hover {
+    background-color: #194778;
+}
+
+#botao-salvar-coordenadas:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 
 
 

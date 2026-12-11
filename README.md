@@ -89,7 +89,6 @@ O backend foi desenvolvido utilizando Python e Flask, responsável por intermedi
 O PostgreSQL armazena informações como:
 
 - Atrações.
-- Obras.
 - Usuários administradores.
 - Configurações dos ESP32.
 - Coordenadas das atrações e obras.
@@ -107,7 +106,6 @@ Componentes e funcionalidades:
 - **Display E-paper:** exibição de mensagens de boas-vindas, atrações e informações das obras.
 - **Joystick:** navegação entre atrações e obras.
 - **Fita de LED RGB:** representação visual das atrações e das rotas na maquete.
-- **Wi-Fi:** conexão do ESP32 à rede para comunicação com os serviços do projeto.
 - **MQTT:** recebimento e envio de mensagens para integração com o sistema.
 
 

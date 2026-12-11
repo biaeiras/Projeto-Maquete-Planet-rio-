@@ -62,9 +62,9 @@ def publicarAtracoes(atracoes):
         mensagem.append({
             "id": atracao["id"],
             "nome": atracao["nome"],
-            "led": None,
+            "led":  atracao["led"],
             "lotacao": None,
-            "cor": None
+            "cor": atracao["cor"]
         })
 
     print("Conectado ao MQTT?", cliente.is_connected())

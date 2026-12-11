@@ -34,6 +34,34 @@
             <input id="campo-nome" class="form-control" name="nome" type="text" placeholder="Digite o nome da atração" required>
           </div>
 
+          <div>
+            <label for="campo-led">LED da atração</label>
+            <select id="campo-led" name="led" required>
+                <option value="">Selecione o LED</option>
+                <!-- Opções de 1 a 98 -->
+                <script>
+                    for (let i = 1; i <= 98; i++) {
+                        document.write(`<option value="${i}">LED ${i}</option>`);
+                    }
+                </script>
+            </select>
+          </div>
+
+         <div>
+            <label for="campo-cor">Cor da atração</label>
+            <select id="campo-cor" name="cor" required>
+                <option value="">Selecione uma cor</option>
+                <option value="vermelho">Vermelho</option>
+                <option value="verde">Verde</option>
+                <option value="azul">Azul</option>
+                <option value="amarelo">Amarelo</option>
+                <option value="laranja">Laranja</option>
+                <option value="roxo">Roxo</option>
+                <option value="ciano">Ciano</option>
+                <option value="magenta">Magenta</option>
+            </select>
+        </div>
+
           <!-- <div>
             <label for="resumo">Resumo da Atração</label>
             <textarea id = "resumo" nome = "resumo" rows="4" cols="50" placeholder="Digite o resumo da atracao..."></textarea> 
@@ -166,6 +194,33 @@
                   <div>
                       <label for="nome-edicao">Nome da atração</label>
                       <input type="text" id="nome-edicao" class="form-control" required>
+                  </div>
+
+                  <div>
+                    <label for="led-edicao">LED da atração</label>
+                    <select id="led-edicao" required>
+                        <option value="">Selecione o LED</option>
+                        <script>
+                            for (let i = 1; i <= 98; i++) {
+                                document.write(`<option value="${i}">LED ${i}</option>`);
+                            }
+                        </script>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="cor-edicao">Cor da atração</label>
+                    <select id="cor-edicao" required>
+                        <option value="">Selecione uma cor</option>
+                        <option value="vermelho">Vermelho</option>
+                        <option value="verde">Verde</option>
+                        <option value="azul">Azul</option>
+                        <option value="amarelo">Amarelo</option>
+                        <option value="laranja">Laranja</option>
+                        <option value="roxo">Roxo</option>
+                        <option value="ciano">Ciano</option>
+                        <option value="magenta">Magenta</option>
+                    </select>
                   </div>
 
                   <div>

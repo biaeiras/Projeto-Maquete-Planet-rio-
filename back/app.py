@@ -12,7 +12,7 @@ from flask import render_template_string
 from pathlib import Path
 
 from cryptography.fernet import Fernet
-from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas
+from mqtt import iniciarMQTT, publicarRota, publicarAtracoes, publicarCoordenadas, publicarEstrela
 
 load_dotenv()
 
@@ -697,10 +697,80 @@ def enviar_coordenada_mqtt(id_atracao):
     except Exception as erro:
         print("Erro ao enviar coordenadas para o MQTT:", erro)
 
+
+@app.route("/enviar-estrela", methods=["POST"])
+def enviar_estrela():
+    dados = request.get_json()
+
+    estrela = dados.get("estrela", "").strip()
+
+    if not estrela:
+        return jsonify({"erro": "Digite uma estrela ou constelação"}), 400
+
+    sucesso = publicarEstrela(estrela)
+
+    if sucesso:
+        return jsonify({"mensagem": "Estrela enviada com sucesso!"})
+
+    return jsonify({"erro": "Não foi possível enviar a estrela"}), 500
+
+
+
+@app.route("/salvar-coordenadas-obras", methods=["POST"])
+def salvar_coordenadas_obras():
+
+    if "usuario_id" not in session:
+        return jsonify({ "mensagem": "Faça login para continuar." }), 401
+
+    dados = request.get_json()
+
+    if not dados or "obras" not in dados:
+        return jsonify({ "mensagem": "Nenhuma coordenada foi enviada." }), 400
+
+    obras = dados["obras"]
+
+    if not obras:
+        return jsonify({ "mensagem": "Posicione pelo menos uma obra no mapa."}), 400
+
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        for obra in obras:
+            cursor.execute("""
+                UPDATE obra
+                SET coordenada_x = %s,
+                    coordenada_y = %s
+                WHERE id = %s
+            """, (
+                obra["x"],
+                obra["y"],
+                obra["id"]
+            ))
+
+        conexao.commit()
+
+        cursor.close()
+        conexao.close()
+
+        return jsonify({ "mensagem": "Coordenadas das obras salvas com sucesso!" }), 200
+
+    except Exception as erro:
+        print("Erro ao salvar coordenadas das obras:", erro)
+
+        conexao.rollback()
+        cursor.close()
+        conexao.close()
+
+        return jsonify({
+            "mensagem": "Erro ao salvar coordenadas das obras."
+        }), 500
+
+
 if __name__ == "__main__": 
     testar_conexao()
     iniciarMQTT()
     criar_usuário_admin()
-    app.run(debug = True, use_reloader=False)
+    app.run(host="0.0.0.0", port=5000,debug = True, use_reloader=False)
 
 

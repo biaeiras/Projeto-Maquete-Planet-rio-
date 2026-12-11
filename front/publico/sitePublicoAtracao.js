@@ -17,6 +17,43 @@ let etapa = 1;  //etapa 1 = origem , 2 = destino, 3 = estrela
 let origem = null; // tipo = "entrada" ou "atracao", id, nome} 
 let destino = null; // {id, nome}
 
+// Pesquisa de estrela
+const campoEstrela = document.getElementById("campo-estrela");
+const botaoEstrela = document.getElementById("botao-pesquisar-estrela");
+const mensagemEstrela = document.getElementById("mensagem-estrela");
+
+botaoEstrela.addEventListener("click", async () => {
+    const estrelaDigitada = campoEstrela.value.trim();
+
+    if (estrelaDigitada === "") {
+        mensagemEstrela.textContent = "Digite o nome ou código de uma constelação.";
+        return;
+    }
+
+    try {
+        const resposta = await fetch("/enviar-estrela", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                estrela: estrelaDigitada
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(resultado.erro);
+        }
+
+        mensagemEstrela.textContent = "Pesquisa enviada com sucesso!";
+
+    } catch (erro) {
+        console.error("Erro ao enviar estrela:", erro);
+        mensagemEstrela.textContent = "Não foi possível enviar a pesquisa.";
+    }
+});
 
 botaoFecharDetalhes.addEventListener("click", () => {
     modalDetalhes.hidden = true;
@@ -41,7 +78,7 @@ document.getElementById("alterar-origem").addEventListener("click", () => {
 async function carregarAtracoes(){
 
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/atracoes");
+        const resposta = await fetch("/atracoes");
 
         const atracoes = await resposta.json(); 
 
@@ -60,6 +97,11 @@ async function carregarAtracoes(){
             imagem.src = atracao.link_imagem || "/publico/img/semImagem.jpg";
 
             imagem.alt = atracao.link_imagem? atracao.nome  : "Imagem não cadastrada";
+
+            imagem.onerror = function() {
+            this.onerror = null;
+            this.src = "/publico/img/semImagem.jpg";
+            };
 
             card.querySelector(".card-titulo").textContent = atracao.nome;
             card.querySelector(".card-resumo").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
@@ -106,9 +148,9 @@ function escolherAtracao(atracao) {
 
         registrarAcesso(destino.id);
 
-        if (origem.id !== null) {
-            enviarRota();
-        }
+        
+        enviarRota();
+        
     }
 
     atualizarTela();
@@ -116,7 +158,7 @@ function escolherAtracao(atracao) {
 
 async function registrarAcesso(atracaoId) {
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/registrar-acesso", {
+        const resposta = await fetch("/registrar-acesso", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ atracao_id: atracaoId })
@@ -129,18 +171,92 @@ async function registrarAcesso(atracaoId) {
 }
 
 
-function mostrarDetalhesAtracao(atracao) {
+
+async function mostrarDetalhesAtracao(atracao) {
 
     const imagem = document.getElementById("imagem-detalhes");
+    const listaObras = document.getElementById("lista-obras");
 
     imagem.src = atracao.link_imagem || "/publico/img/imagem-indisponivel.jpg";
     imagem.alt = atracao.nome;
 
     document.getElementById("titulo-detalhes").textContent = atracao.nome;
-    document.getElementById("resumo-detalhes").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
+    document.getElementById("resumo-detalhes").textContent =
+        atracao.resumo || "Conheça essa atração do nosso museu!";
+
+    // Mostra uma mensagem enquanto busca as obras.
+    listaObras.innerHTML = "<p>Carregando obras...</p>";
 
     modalDetalhes.hidden = false;
+
+    try {
+        const resposta = await fetch("/obras");
+
+        if (!resposta.ok) {
+            throw new Error("Não foi possível buscar as obras.");
+        }
+
+        const obras = await resposta.json();
+
+        // Mostra somente as obras relacionadas à atração selecionada.
+        const obrasAtracao = obras.filter(obra =>
+            obra.atracao === atracao.nome
+        );
+
+        listaObras.innerHTML = "";
+
+        if (obrasAtracao.length === 0) {
+            listaObras.innerHTML = "<p>Nenhuma obra cadastrada nesta atração.</p>";
+            return;
+        }
+
+        obrasAtracao.forEach(obra => {
+
+            const cardObra = document.createElement("div");
+            cardObra.classList.add("card-obra-publica");
+            const imagemObra = document.createElement("img");
+
+            imagemObra.src = obra.imagem_url || "/publico/img/semImagem.jpg";
+            imagemObra.alt = obra.titulo || "Imagem da obra";
+
+            // Se a imagem não carregar, mostra a imagem padrão.
+            imagemObra.onerror = function() {
+                this.onerror = null;
+                this.src = "/publico/img/semImagem.jpg";
+            };
+
+            const tituloObra = document.createElement("h4");
+            tituloObra.textContent = obra.titulo || "Obra sem título";
+
+            const artistaObra = document.createElement("p");
+            artistaObra.textContent = "Artista: " + (obra.artista || "Não informado");
+
+            const anoObra = document.createElement("p");
+            anoObra.textContent = "Ano: " + (obra.ano || "Não informado");
+
+            const descricaoObra = document.createElement("p");
+            descricaoObra.textContent = obra.descricao || "Descrição não disponível.";
+
+            const curiosidadesObra = document.createElement("p");
+            curiosidadesObra.textContent =
+                "Curiosidades: " + (obra.curiosidades || "Não disponível.");
+
+            cardObra.appendChild(imagemObra);
+            cardObra.appendChild(tituloObra);
+            cardObra.appendChild(artistaObra);
+            cardObra.appendChild(anoObra);
+            cardObra.appendChild(descricaoObra);
+            cardObra.appendChild(curiosidadesObra);
+
+            listaObras.appendChild(cardObra);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar obras:", erro);
+        listaObras.innerHTML = "<p>Não foi possível carregar as obras.</p>";
+    }
 }
+
 
 // Só liga/desliga o que já existe no HTML
 function atualizarTela() {
@@ -183,7 +299,7 @@ async function enviarRota() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                origem: origem.id,
+                origem: origem.tipo === "entrada" ? 0 : origem.id,
                 destino: destino.id
             })
         });

@@ -1,4 +1,3 @@
-
 //CADASTRO
 const botaoabrir = document.getElementById("abrir-mapa");
 const botaoCancelar = document.getElementById("cancelar-mapa");
@@ -30,6 +29,8 @@ const formularioEdicao = document.getElementById("formulario-edicao");
 const botaoSair = document.getElementById("botao-sair"); 
 
 const mapaObras = document.getElementById("mapa-obras");
+
+const botaoSalvarCoordenadas = document.getElementById("botao-salvar-coordenadas");
 
 let coordenadasObras = [];
 let dadosAtracaoObras = null;
@@ -586,9 +587,16 @@ async function carregarAtracoesNoSeletor() {
     }
 }
 
+
 async function carregarObras() {
     const listaObras = document.getElementById("lista-obras");
     const seletor = document.getElementById("seletor-atracao-obras");
+    const marcadoresObras = document.getElementById("marcadores-obras");
+
+    // Limpa os dados e marcadores anteriores.
+    coordenadasObras = [];
+    marcadoresObras.innerHTML = "";
+    listaObras.innerHTML = "";
 
     if (seletor.value === "") {
         listaObras.innerHTML = "Selecione uma atração primeiro.";
@@ -599,25 +607,124 @@ async function carregarObras() {
         const resposta = await fetch("http://127.0.0.1:5000/obras");
         const obras = await resposta.json();
 
-        listaObras.innerHTML = "";
+        const atracaoSelecionada =
+            seletor.options[seletor.selectedIndex].text;
 
-        const atracaoSelecionada = seletor.options[seletor.selectedIndex].text;
+        // PRIMEIRA ETAPA: recuperar as posições salvas no banco.
+        let numero = 1;
 
         obras.forEach((obra) => {
 
             if (obra.atracao !== atracaoSelecionada) {
                 return;
             }
-            
+
+            if (
+                obra.coordenada_x !== null &&
+                obra.coordenada_y !== null
+            ) {
+
+                coordenadasObras.push({
+                    id: obra.id,
+                    numero: numero,
+                    x: Number(obra.coordenada_x),
+                    y: Number(obra.coordenada_y)
+                });
+
+                const marcador = document.createElement("div");
+                marcador.classList.add("marcador-obra");
+                marcador.dataset.id = obra.id;
+                marcador.textContent = numero;
+                marcador.style.left = obra.coordenada_x + "%";
+                marcador.style.top = obra.coordenada_y + "%";
+
+                marcadoresObras.appendChild(marcador);
+
+                numero++;
+            }
+        });
+
+        // SEGUNDA ETAPA: montar a lista de obras.
+        obras.forEach((obra) => {
+
+            if (obra.atracao !== atracaoSelecionada) {
+                return;
+            }
+
+            const jaPosicionada = coordenadasObras.some(
+                item => item.id === obra.id
+            );
 
             const item = document.createElement("div");
+            item.classList.add("item-obra");
 
-            item.innerHTML = `
-                <label>
-                    <input type="checkbox" value="${obra.id}">
-                    ${obra.titulo} - ${obra.artista}
-                </label>
-            `;
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = obra.id;
+            checkbox.checked = false;
+            checkbox.disabled = jaPosicionada;
+
+            const label = document.createElement("label");
+            label.appendChild(checkbox);
+            label.appendChild(
+                document.createTextNode(
+                    ` ${obra.titulo} - ${obra.artista}`
+                )
+            );
+
+            const botaoAlterar = document.createElement("button");
+            botaoAlterar.type = "button";
+            botaoAlterar.textContent = "Alterar posição";
+            botaoAlterar.hidden = !jaPosicionada;
+
+            botaoAlterar.addEventListener("click", () => {
+
+                const posicaoAntiga = coordenadasObras.find(
+                    item => item.id === obra.id
+                );
+
+                if (posicaoAntiga) {
+                    checkbox.dataset.numero = posicaoAntiga.numero;
+                }
+
+                // Remove a posição antiga da lista.
+                coordenadasObras = coordenadasObras.filter(
+                    item => item.id !== obra.id
+                );
+
+                // Remove o marcador antigo do mapa.
+                const marcadorAntigo = document.querySelector(
+                    `#marcadores-obras [data-id="${obra.id}"]`
+                );
+
+                if (marcadorAntigo) {
+                    marcadorAntigo.remove();
+                }
+
+                // Libera a seleção da obra novamente.
+                checkbox.disabled = false;
+                checkbox.checked = true;
+
+                // Esconde o botão enquanto a nova posição não for escolhida.
+                botaoAlterar.hidden = true;
+            });
+
+            checkbox.addEventListener("change", () => {
+
+                if (checkbox.checked) {
+                    document.querySelectorAll(
+                        "#lista-obras input[type='checkbox']"
+                    ).forEach(outro => {
+
+                        if (outro !== checkbox) {
+                            outro.checked = false;
+                        }
+                    });
+                }
+            });
+
+            item.appendChild(label);
+            item.appendChild(botaoAlterar);
 
             listaObras.appendChild(item);
         });
@@ -626,6 +733,7 @@ async function carregarObras() {
         console.error("Erro ao carregar obras:", erro);
     }
 }
+
 
 
 async function carregarMapaObras() {
@@ -653,6 +761,8 @@ async function carregarMapaObras() {
             return;
         }
 
+        mapaObras.style.transform = "none";
+
         // Mantém o mapa inteiro visível, sem zoom ou recorte.
         mapaObras.style.width = "100%";
         mapaObras.style.left = "0";
@@ -678,6 +788,23 @@ async function carregarMapaObras() {
         circulo.style.top = atracao.coordenada_y + "%";
         circulo.style.display = "block";
 
+        // Aplica zoom e centraliza a atração selecionada.
+        const areaVisualizacao = document.querySelector(".visualizacao-mapa-obras");
+
+        const zoom = 2;
+
+        const larguraMapa = mapaObras.offsetWidth;
+        const alturaMapa = mapaObras.offsetHeight;
+
+        const centroX = (Number(atracao.coordenada_x) / 100) * larguraMapa;
+        const centroY = (Number(atracao.coordenada_y) / 100) * alturaMapa;
+
+        const deslocamentoX = (areaVisualizacao.clientWidth / 2) - (centroX * zoom);
+        const deslocamentoY = (areaVisualizacao.clientHeight / 2) - (centroY * zoom);
+
+        mapaObras.style.transform = `translate(${deslocamentoX}px, ${deslocamentoY}px) scale(${zoom})`;
+                
+
     } catch (erro) {
         console.error("Erro ao carregar o mapa das obras:", erro);
     }
@@ -685,9 +812,9 @@ async function carregarMapaObras() {
 
 mapaObras.addEventListener("click", (evento) => {
 
-    console.log("CLIQUE NO MAPA DETECTADO!");
-
-    const obraSelecionada = document.querySelector("#lista-obras input:checked");
+    const obraSelecionada = document.querySelector(
+        "#lista-obras input:checked:not(:disabled)"
+    );
 
     if (!obraSelecionada) {
         alert("Selecione uma obra primeiro.");
@@ -701,7 +828,6 @@ mapaObras.addEventListener("click", (evento) => {
 
     const retangulo = mapaObras.getBoundingClientRect();
 
-    // Calcula a posição do clique em porcentagem.
     const x = ((evento.clientX - retangulo.left) / retangulo.width) * 100;
     const y = ((evento.clientY - retangulo.top) / retangulo.height) * 100;
 
@@ -709,34 +835,102 @@ mapaObras.addEventListener("click", (evento) => {
     const diferencaX = (x - Number(dadosAtracaoObras.coordenada_x)) / 100 * retangulo.width;
     const diferencaY = (y - Number(dadosAtracaoObras.coordenada_y)) / 100 * retangulo.height;
 
-    const distancia = Math.sqrt(
-        diferencaX ** 2 + diferencaY ** 2
-    );
+    const distancia = Math.sqrt(diferencaX ** 2 + diferencaY ** 2);
 
-    // Calcula o raio permitido em pixels.
     const raioPixels = (Number(dadosAtracaoObras.raio) / 100) *
         Math.min(retangulo.width, retangulo.height);
 
-    // Impede posicionamento fora do raio.
     if (distancia > raioPixels) {
         alert("Não é possível posicionar a obra fora da área da atração!");
         return;
     }
 
-    // Guarda as coordenadas da obra.
+    const idObra = Number(obraSelecionada.value);
+
+    const numeroObra = checkboxNumero();
+
+    function checkboxNumero() {
+          if (obraSelecionada.dataset.numero) {
+              return Number(obraSelecionada.dataset.numero);
+          }
+
+          return Math.max(0, ...coordenadasObras.map(item => item.numero)) + 1;
+      }
+
+    // Verifica se já existe uma obra muito próxima desse ponto.
+    const distanciaMinima = 3;
+
+    for (const obra of coordenadasObras) {
+
+        const diferencaX = (x - obra.x) / 100 * retangulo.width;
+        const diferencaY = (y - obra.y) / 100 * retangulo.height;
+
+        const distanciaObras = Math.sqrt(
+            diferencaX ** 2 + diferencaY ** 2
+        );
+
+        if (distanciaObras < (distanciaMinima / 100) * Math.min(retangulo.width, retangulo.height)) {
+            alert("Esse local está muito próximo de outra obra. Escolha outro ponto.");
+            return;
+        }
+    }
+
+    // Guarda a nova posição.
     coordenadasObras.push({
-        id: Number(obraSelecionada.value),
+        id: idObra,
+        numero: numeroObra,
         x: Number(x.toFixed(2)),
         y: Number(y.toFixed(2))
     });
 
-    // Cria o marcador da obra no mapa.
+    // Cria o marcador da obra.
     const marcador = document.createElement("div");
     marcador.classList.add("marcador-obra");
+    marcador.dataset.id = idObra;
+    marcador.textContent = numeroObra;
     marcador.style.left = x + "%";
     marcador.style.top = y + "%";
 
     document.getElementById("marcadores-obras").appendChild(marcador);
 
+    // Desmarca e bloqueia a obra posicionada.
     obraSelecionada.checked = false;
+    obraSelecionada.disabled = true;
+
+    // Mostra o botão para permitir alterar a posição.
+    const item = obraSelecionada.closest(".item-obra");
+    item.querySelector("button").hidden = false;
+});
+
+botaoSalvarCoordenadas.addEventListener("click", async () => {
+
+    if (coordenadasObras.length === 0) {
+        alert("Posicione pelo menos uma obra no mapa.");
+        return;
+    }
+
+    try {
+        const resposta = await fetch("http://127.0.0.1:5000/salvar-coordenadas-obras", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                obras: coordenadasObras
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem);
+        }
+
+        alert(resultado.mensagem);
+
+    } catch (erro) {
+        console.error("Erro ao salvar coordenadas:", erro);
+        alert(erro.message || "Não foi possível salvar as coordenadas.");
+    }
+
 });

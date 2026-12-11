@@ -303,6 +303,111 @@ main {
     color: #687789;
 }
 
+/* Pesquisa de estrelas */
+
+.pesquisa-estrela {
+    margin-top: 25px;
+    padding: 30px;
+    background-color: white;
+    border: 1px solid #e1e5eb;
+    border-radius: 12px;
+}
+
+.pesquisa-estrela h3 {
+    margin-top: 0;
+    color: #303d50;
+}
+
+.pesquisa-estrela p {
+    color: #687586;
+}
+
+.campo-pesquisa-estrela {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.campo-pesquisa-estrela input {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #cbd2dc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.campo-pesquisa-estrela button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    background-color: #28609b;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.campo-pesquisa-estrela button:hover {
+    background-color: #1d4c7c;
+}
+
 [hidden] {
     display: none !important;
+}
+
+
+/* Área que reúne as obras */
+#lista-obras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+/* Card individual da obra */
+.card-obra-publica {
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+
+/* Imagem da obra */
+.card-obra-publica img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+/* Título */
+.card-obra-publica h4 {
+    font-size: 18px;
+    color: #245a9b;
+    margin: 5px 0 12px;
+}
+
+/* Informações da obra */
+.card-obra-publica p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #444444;
+    margin: 7px 0;
+}
+
+/* Destaque para as informações */
+.card-obra-publica p strong {
+    color: #222222;
+}
+
+/* Ajuste para telas menores */
+@media (max-width: 600px) {
+    #lista-obras {
+        grid-template-columns: 1fr;
+    }
+
+    .card-obra-publica img {
+        height: 200px;
+    }
 }

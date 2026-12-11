@@ -50,14 +50,15 @@
       <div class="pesquisa-estrela">
         <h3>Encontre sua estrela</h3>
 
-        <p>Digite o nome ou o código da estrela que deseja conhecer.</p>
-
         <div class="campo-pesquisa-estrela">
-          <input type="text" id="campo-estrela">
+          <select id="campo-estrela">
+              <option value="">Selecione uma constelação</option>
+              <option value="Órion">Órion</option>
+              <option value="Cruzeiro do Sul">Cruzeiro do Sul</option>
+              <option value="Escorpião">Escorpião</option>
+          </select>
 
-          <button type="button" id="botao-pesquisar-estrela">
-            Enviar
-          </button>
+          <button type="button" id="botao-pesquisar-estrela">Enviar</button>
         </div>
 
         <p id="mensagem-estrela"></p>

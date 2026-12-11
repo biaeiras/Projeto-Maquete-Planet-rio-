@@ -31,7 +31,7 @@ botaoEstrela.addEventListener("click", async () => {
     }
 
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/enviar-estrela", {
+        const resposta = await fetch("/enviar-estrela", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -78,7 +78,7 @@ document.getElementById("alterar-origem").addEventListener("click", () => {
 async function carregarAtracoes(){
 
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/atracoes");
+        const resposta = await fetch("/atracoes");
 
         const atracoes = await resposta.json(); 
 
@@ -97,6 +97,11 @@ async function carregarAtracoes(){
             imagem.src = atracao.link_imagem || "/publico/img/semImagem.jpg";
 
             imagem.alt = atracao.link_imagem? atracao.nome  : "Imagem não cadastrada";
+
+            imagem.onerror = function() {
+            this.onerror = null;
+            this.src = "/publico/img/semImagem.jpg";
+            };
 
             card.querySelector(".card-titulo").textContent = atracao.nome;
             card.querySelector(".card-resumo").textContent = atracao.resumo || "Conheça essa atração do nosso museu!";
@@ -143,9 +148,9 @@ function escolherAtracao(atracao) {
 
         registrarAcesso(destino.id);
 
-        if (origem.id !== null) {
-            enviarRota();
-        }
+        
+        enviarRota();
+        
     }
 
     atualizarTela();
@@ -153,7 +158,7 @@ function escolherAtracao(atracao) {
 
 async function registrarAcesso(atracaoId) {
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/registrar-acesso", {
+        const resposta = await fetch("/registrar-acesso", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ atracao_id: atracaoId })
@@ -185,7 +190,7 @@ async function mostrarDetalhesAtracao(atracao) {
     modalDetalhes.hidden = false;
 
     try {
-        const resposta = await fetch("http://127.0.0.1:5000/obras");
+        const resposta = await fetch("/obras");
 
         if (!resposta.ok) {
             throw new Error("Não foi possível buscar as obras.");
@@ -294,7 +299,7 @@ async function enviarRota() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                origem: origem.id,
+                origem: origem.tipo === "entrada" ? 0 : origem.id,
                 destino: destino.id
             })
         });

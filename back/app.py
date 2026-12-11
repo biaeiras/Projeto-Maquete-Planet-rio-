@@ -19,6 +19,7 @@ load_dotenv()
 #codificar senha do esp32
 chave = os.getenv("FERNET_KEY")
 fernet = Fernet(chave.encode())
+ESP32_API_KEY = os.getenv("ESP32_API_KEY")
 
 app = Flask(__name__)
 
@@ -486,8 +487,21 @@ def configurar_esp():
     conexao = conectar_banco()
     cursor = conexao.cursor()
 
-    cursor.execute(""" INSERT INTO site_configuracoes_esp_atracoes (nome, ssid, senha_wifi, mqtt_broker, mqtt_porta, mqtt_usuario, mqtt_senha) VALUES (%s, %s, %s, %s) """, (nome, ssid, senha_criptografada, mqtt_broker, mqtt_porta,mqtt_usuario, mqtt_senha_criptografada ))
-
+    cursor.execute("""
+    INSERT INTO site_configuracoes_esp_atracoes
+    (ip, nome, ssid, senha_wifi, mqtt_broker, mqtt_porta,
+     mqtt_usuario, mqtt_senha)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """, (
+        "0.0.0.0",
+        nome,
+        ssid,
+        senha_criptografada,
+        mqtt_broker,
+        mqtt_porta,
+        mqtt_usuario,
+        mqtt_senha_criptografada
+    ))
     conexao.commit()
     cursor.close()
     conexao.close()
@@ -765,6 +779,48 @@ def salvar_coordenadas_obras():
         return jsonify({
             "mensagem": "Erro ao salvar coordenadas das obras."
         }), 500
+
+@app.route("/api/configuracoes-esp", methods=["GET"])
+def obter_configuracoes_esp():
+
+    chave_recebida = request.headers.get("X-API-Key")
+
+    if chave_recebida != ESP32_API_KEY:
+        return jsonify({"erro": "Acesso não autorizado."}), 401
+    
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT nome, ssid, senha_wifi, mqtt_broker,
+                   mqtt_porta, mqtt_usuario, mqtt_senha
+            FROM site_configuracoes_esp_atracoes
+            ORDER BY id DESC
+            LIMIT 1
+        """)
+
+        configuracao = cursor.fetchone()
+
+        cursor.close()
+        conexao.close()
+
+        if not configuracao:
+            return jsonify({"erro": "Nenhuma configuração encontrada."}), 404
+
+        return jsonify({
+            "nome": configuracao[0],
+            "ssid": configuracao[1],
+            "senha_wifi": fernet.decrypt(configuracao[2].encode()).decode(),
+            "mqtt_broker": configuracao[3],
+            "mqtt_porta": configuracao[4],
+            "mqtt_usuario": configuracao[5],
+            "mqtt_senha": fernet.decrypt(configuracao[6].encode()).decode()
+        })
+
+    except Exception as erro:
+        print("Erro ao buscar configurações do ESP:", erro)
+        return jsonify({"erro": "Não foi possível buscar as configurações."}), 500
 
 
 if __name__ == "__main__": 

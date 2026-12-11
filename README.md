@@ -1,5 +1,4 @@
-# Projeto-Maquete-Planetário-
-# Projeto Maquete Planetário — Museu IoT
+# Projeto Maquete Planetário 
 
 ## Sistema Interativo de Museu com IoT
 

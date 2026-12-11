@@ -53,7 +53,7 @@ O sistema é dividido em diferentes módulos:
 
 Desenvolvido para permitir o gerenciamento das informações do museu.
 
-![Site Administrativo](img/siteAdmin.png)
+![Site Administrativo](imagens-read-me/siteAdmin.png)
 
 Principais funcionalidades:
 
@@ -72,7 +72,7 @@ Principais funcionalidades:
 
 Interface destinada aos visitantes, permitindo conhecer e interagir com as atrações da maquete.
 
-![Site Administrativo](img/sitePublico.png)
+![Site Administrativo](imagens-read-me/sitePublico.png)
 
 Principais funcionalidades:
 

@@ -711,11 +711,13 @@ def enviar_rota():
         conexao = conectar_banco()
         cursor = conexao.cursor()
 
+        origem_banco = None if origem == 0 else origem
+
         cursor.execute("""
             INSERT INTO acessos_atracoes_site_publico
             (origem, destino)
             VALUES (%s, %s)
-        """, (origem, destino))
+        """, (origem_banco, destino))
 
         conexao.commit()
         cursor.close()
@@ -803,23 +805,48 @@ def enviar_estrela():
     estrela = dados.get("estrela", "").strip()
 
     if not estrela:
-        return jsonify({"erro": "Digite uma estrela ou constelação"}), 400
+        return jsonify({"erro": "Selecione um planeta ou constelacao"}), 400
 
-    conexao = conectar_banco()
-    cursor = conexao.cursor()
+    conexao = None
+    cursor = None
 
-    cursor.execute("""
-    INSERT INTO acessos_atracoes_site_publico (constelacao)
-    VALUES (%s)
-""", (estrela,))
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
 
-    sucesso = publicarEstrela(estrela)
+        cursor.execute("""
+            INSERT INTO acessos_atracoes_site_publico (constelacao)
+            VALUES (%s)
+        """, (estrela,))
 
-    if sucesso:
-        return jsonify({"mensagem": "Estrela enviada com sucesso!"})
+        conexao.commit()
 
-    return jsonify({"erro": "Não foi possível enviar a estrela"}), 500
+        sucesso = publicarEstrela(estrela)
 
+        if sucesso:
+            return jsonify({
+                "mensagem": "Estrela enviada com sucesso!"
+            }), 200
+
+        return jsonify({
+            "erro": "Estrela salva no banco, mas nao foi enviada pelo MQTT."
+        }), 502
+
+    except Exception as erro:
+        if conexao:
+            conexao.rollback()
+
+        print("Erro ao enviar estrela:", erro)
+
+        return jsonify({
+            "erro": "Erro ao salvar a estrela no banco."
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if conexao:
+            conexao.close()
 
 
 @app.route("/salvar-coordenadas-obras", methods=["POST"])

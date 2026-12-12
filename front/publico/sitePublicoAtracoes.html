@@ -46,28 +46,53 @@
     <!-- Etapa 3 -->
     <section id="secao-estrela" hidden>
       <h2>Escolha sua estrela</h2>
-      <div class="resumo-rota">Rota: <strong id="rota-resumo"></strong></div>
-      <div class="pesquisa-estrela">
-        <h3>Encontre sua estrela</h3>
 
-        <div class="campo-pesquisa-estrela">
-          <select id="campo-estrela">
-              <option value="">Selecione uma constelação</option>
-              <option value="Cruzeiro do Sul">Cruzeiro do Sul</option>
-              <option value="Escorpião">Escorpião</option>
-              <option value="Cruzeiro do Sul">Áries</option>
-              <option value="Escorpião">Touro</option>
-              <option value="Cruzeiro do Sul">Gêmeos</option>
-              <option value="Escorpião">Escorpião</option>
-
-          </select>
-
-          <button type="button" id="botao-pesquisar-estrela">Enviar</button>
-        </div>
-
-        <p id="mensagem-estrela"></p>
+      <div class="resumo-rota">
+          Rota: <strong id="rota-resumo"></strong>
       </div>
-    </section>
+
+      <div class="pesquisa-estrela">
+          <h3>Encontre um planeta ou uma constelacao</h3>
+
+          <div class="campo-pesquisa-estrela">
+              <select id="campo-estrela">
+                  <option value="">Selecione uma opcao</option>
+
+                  <optgroup label="Planetas">
+                      <option value="Mercurio">Mercurio</option>
+                      <option value="Venus">Venus</option>
+                      <option value="Terra">Terra</option>
+                      <option value="Marte">Marte</option>
+                      <option value="Jupiter">Jupiter</option>
+                      <option value="Saturno">Saturno</option>
+                      <option value="Urano">Urano</option>
+                      <option value="Netuno">Netuno</option>
+                  </optgroup>
+
+                  <optgroup label="Constelacoes">
+                      <option value="Aries">Aries</option>
+                      <option value="Touro">Touro</option>
+                      <option value="Gemeos">Gemeos</option>
+                      <option value="Cancer">Cancer</option>
+                      <option value="Leao">Leao</option>
+                      <option value="Libra">Libra</option>
+                      <option value="Escorpiao">Escorpiao</option>
+                      <option value="Sagitario">Sagitario</option>
+                      <option value="Capricornio">Capricornio</option>
+                      <option value="Aquario">Aquario</option>
+                      <option value="Peixes">Peixes</option>
+                      <option value="Cruzeiro do Sul">Cruzeiro do Sul</option>
+                  </optgroup>
+              </select>
+
+              <button type="button" id="botao-pesquisar-estrela">
+                  Enviar
+              </button>
+          </div>
+
+          <p id="mensagem-estrela"></p>
+      </div>
+  </section>
   </main>
 
   <!-- Modelo do card (o JS só clona e preenche) -->

@@ -1,1 +1,7 @@
 gerar uma chave pro arduino : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+
+
+teste : python -c "import requests; r=requests.get('http://127.0.0.1:5000/api/configuracoes-esp', headers={'X-API-Key':'minha_chave_secreta_esp32_2026'}); print(r.status_code); print(r.json().get('erro', 'Configuração recebida com sucesso!'))"
+200
+Configuração recebida com sucesso!

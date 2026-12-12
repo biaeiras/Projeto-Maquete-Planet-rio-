@@ -32,6 +32,12 @@ const mapaObras = document.getElementById("mapa-obras");
 
 const botaoSalvarCoordenadas = document.getElementById("botao-salvar-coordenadas");
 
+const campoLed = document.getElementById("campo-led");
+const campoLedEdicao = document.getElementById("led-edicao");
+
+const campoCor = document.getElementById("campo-cor");
+const campoCorEdicao = document.getElementById("cor-edicao");
+
 let coordenadasObras = [];
 let dadosAtracaoObras = null;
 
@@ -158,6 +164,7 @@ formulario.addEventListener("submit", async(evento) => {evento.preventDefault();
   const raio = campoRaio.value;
   const coordenadaX = document.getElementById("coordenada-x").value; 
   const coordenadaY = document.getElementById("coordenada-y").value; 
+  const led = Number(campoLed.value);
 
   //pega a localização das atrações já cadastradas no banco 
   const respostaAtracoes = await fetch("http://127.0.0.1:5000/atracoes");
@@ -183,6 +190,8 @@ formulario.addEventListener("submit", async(evento) => {evento.preventDefault();
   const dados = {
     nome: nome, 
     raio: Number(raio), 
+    led: led,
+    cor: campoCor.value,
     coordenada_x: Number(coordenadaX), 
     coordenada_y: Number(coordenadaY)
   }; 
@@ -224,12 +233,16 @@ formularioEdicao.addEventListener("submit", async(evento) => {evento.preventDefa
 
   const nome = document.getElementById("nome-edicao").value; 
   const raio = campoRaioEdicao.value;
+
   const coordenadaX = document.getElementById("coordenada-x-edicao").value; 
   const coordenadaY = document.getElementById("coordenada-y-edicao").value; 
+  const led = Number(campoLedEdicao.value);
 
   const dados = {
     nome: nome, 
     raio: Number(raio),
+    led: led,
+    cor: campoCorEdicao.value,
     coordenada_x: Number(coordenadaX), 
     coordenada_y: Number(coordenadaY)
   }; 
@@ -319,8 +332,10 @@ async function carregarAtracoes() {
                 idAtracaoEditando = atracao.id; 
 
                 document.getElementById("nome-edicao").value = atracao.nome;
-                campoRaioEdicao.value = atracao.raio;
 
+                campoRaioEdicao.value = atracao.raio;
+                campoLedEdicao.value = atracao.led;
+                campoCorEdicao.value = atracao.cor;
                 document.getElementById("coordenada-x-edicao").value = atracao.coordenada_x;
                 document.getElementById("coordenada-y-edicao").value = atracao.coordenada_y;
 

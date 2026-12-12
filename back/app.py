@@ -76,7 +76,24 @@ def cadastrar_atracao():
     coordenada_y = dados["coordenada_y"]
     raio = dados["raio"]
 
-    print("Raio recebido pelo Flask:", raio)
+    led = dados.get("led")
+
+    if led is None or not str(led).isdigit() or not 1 <= int(led) <= 98:
+        return jsonify({"mensagem": "Selecione um LED entre 1 e 98."}), 400
+
+    led = int(led)
+
+    cor = dados.get("cor")
+
+    cores_permitidas = [
+        "vermelho", "verde", "azul", "amarelo",
+        "laranja", "roxo", "ciano", "magenta"
+    ]
+
+    if cor not in cores_permitidas:
+        return jsonify({"mensagem": "Selecione uma cor válida."}), 400
+
+
 
     try: 
         conexao = conectar_banco()
@@ -89,12 +106,24 @@ def cadastrar_atracao():
             return jsonify({
                 "mensagem": "Já existe uma atração cadastrada com esse nome."
             }), 400
+
+        cursor.execute("""
+            SELECT id FROM atracoes
+            WHERE led = %s
+        """, (led,))
+        
+        if cursor.fetchone():
+            cursor.close()
+            conexao.close()
+            return jsonify({
+                "mensagem": "Esse LED já está sendo usado por outra atração."
+            }), 400
             
         cursor.execute("""
-            INSERT INTO atracoes (nome, coordenada_x, coordenada_y, raio)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO atracoes (nome, coordenada_x, coordenada_y, raio, led, cor)
+            VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING id;
-        """, (nome, coordenada_x, coordenada_y, raio))
+        """, (nome, coordenada_x, coordenada_y, raio, led, cor))
 
     
         id_atracao = cursor.fetchone()[0]
@@ -112,6 +141,7 @@ def cadastrar_atracao():
         return jsonify({
             "id": id_atracao,
             "nome": nome,
+            "led": led,
             "coordenada_x": coordenada_x,
             "coordenada_y": coordenada_y,
             "mensagem": "Atração cadastrada com sucesso!"
@@ -174,7 +204,8 @@ def listar_atracoes():
         cursor = conexao.cursor()
 
         cursor.execute("""
-            SELECT id, nome, resumo, link, qtd_obras, coordenada_x, coordenada_y, link_imagem, raio
+            SELECT id, nome, resumo, link, qtd_obras,
+                coordenada_x, coordenada_y, link_imagem, raio, led, cor
             FROM atracoes
             ORDER BY id;
         """)
@@ -197,7 +228,9 @@ def listar_atracoes():
                 "coordenada_x": float(atracao[5]) if atracao[5] is not None else None,
                 "coordenada_y": float(atracao[6]) if atracao[6] is not None else None, 
                 "link_imagem": atracao[7], 
-                "raio": float(atracao[8]) if atracao[8] is not None else None
+                "raio": float(atracao[8]) if atracao[8] is not None else None, 
+                "led": atracao[9], 
+                "cor": atracao[10]
             })
 
         return jsonify(listar_atracoes), 200
@@ -263,10 +296,39 @@ def editar_atracao(id):
     coordenada_x = dados["coordenada_x"]
     coordenada_y = dados["coordenada_y"]
     raio = dados["raio"]
+    led = dados.get("led")
+
+    if led is None or not str(led).isdigit() or not 1 <= int(led) <= 98:
+        return jsonify({"mensagem": "Selecione um LED entre 1 e 98."}), 400
+
+    led = int(led)
+
+
+    cor = dados.get("cor")
+
+    cores_permitidas = [
+        "vermelho", "verde", "azul", "amarelo",
+        "laranja", "roxo", "ciano", "magenta"
+    ]
+
+    if cor not in cores_permitidas:
+        return jsonify({"mensagem": "Selecione uma cor válida."}), 400
 
     try: 
         conexao = conectar_banco()
         cursor = conexao.cursor()
+
+        cursor.execute("""
+            SELECT id FROM atracoes
+            WHERE led = %s AND id <> %s
+        """, (led, id))
+
+        if cursor.fetchone():
+            cursor.close()
+            conexao.close()
+            return jsonify({
+                "mensagem": "Esse LED já está sendo usado por outra atração."
+            }), 400
 
 
         cursor.execute("""
@@ -274,10 +336,12 @@ def editar_atracao(id):
             SET nome = %s,
                 coordenada_x = %s,
                 coordenada_y = %s,
-                raio = %s
+                raio = %s,
+                led = %s, 
+                cor = %s
             WHERE id = %s
             RETURNING id;
-        """, (nome, coordenada_x, coordenada_y, raio, id))
+        """, (nome, coordenada_x, coordenada_y, raio, led, cor, id))
         atracao_atualizada = cursor.fetchone()
 
         conexao.commit()
@@ -294,6 +358,7 @@ def editar_atracao(id):
         return jsonify({
             "id": id,
             "nome": nome,
+            "led": led,
             "coordenada_x": coordenada_x,
             "coordenada_y": coordenada_y,
             "mensagem": "Atração atualizada com sucesso!"
@@ -643,6 +708,21 @@ def enviar_rota():
         if origem == destino:
             return jsonify({"erro": "Origem e destino devem ser diferentes"}), 400
 
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
+
+        origem_banco = None if origem == 0 else origem
+
+        cursor.execute("""
+            INSERT INTO acessos_atracoes_site_publico
+            (origem, destino)
+            VALUES (%s, %s)
+        """, (origem_banco, destino))
+
+        conexao.commit()
+        cursor.close()
+        conexao.close()
+
         resultado = publicarRota(origem, destino)
 
         if resultado:
@@ -659,13 +739,18 @@ def atualizar_atracoes_mqtt():
         cursor = conexao.cursor()
 
         cursor.execute("""
-            SELECT id, nome FROM atracoes ORDER BY id
+           SELECT id, nome, led, cor FROM atracoes ORDER BY id
         """)
 
         resultados = cursor.fetchall()
 
         atracoes = [
-            {"id": linha[0], "nome": linha[1]}
+            {
+                "id": linha[0],
+                "nome": linha[1],
+                "led": linha[2],
+                "cor": linha[3]
+            }
             for linha in resultados
         ]
 
@@ -685,11 +770,10 @@ def enviar_coordenada_mqtt(id_atracao):
         cursor = conexao.cursor()
 
         cursor.execute("""
-            SELECT id, nome, coordenada_x, coordenada_y
+            SELECT id, nome, coordenada_x, coordenada_y, led, cor
             FROM atracoes
             WHERE id = %s
         """, (id_atracao,))
-
         resultado = cursor.fetchone()
 
         cursor.close()
@@ -702,7 +786,9 @@ def enviar_coordenada_mqtt(id_atracao):
             "id": resultado[0],
             "nome": resultado[1],
             "coordenada_x": float(resultado[2]) if resultado[2] is not None else None,
-            "coordenada_y": float(resultado[3]) if resultado[3] is not None else None
+            "coordenada_y": float(resultado[3]) if resultado[3] is not None else None, 
+            "led": resultado[4], 
+            "cor": resultado[5]
         }
 
         if not publicarCoordenadas(atracao):
@@ -719,15 +805,48 @@ def enviar_estrela():
     estrela = dados.get("estrela", "").strip()
 
     if not estrela:
-        return jsonify({"erro": "Digite uma estrela ou constelação"}), 400
+        return jsonify({"erro": "Selecione um planeta ou constelacao"}), 400
 
-    sucesso = publicarEstrela(estrela)
+    conexao = None
+    cursor = None
 
-    if sucesso:
-        return jsonify({"mensagem": "Estrela enviada com sucesso!"})
+    try:
+        conexao = conectar_banco()
+        cursor = conexao.cursor()
 
-    return jsonify({"erro": "Não foi possível enviar a estrela"}), 500
+        cursor.execute("""
+            INSERT INTO acessos_atracoes_site_publico (constelacao)
+            VALUES (%s)
+        """, (estrela,))
 
+        conexao.commit()
+
+        sucesso = publicarEstrela(estrela)
+
+        if sucesso:
+            return jsonify({
+                "mensagem": "Estrela enviada com sucesso!"
+            }), 200
+
+        return jsonify({
+            "erro": "Estrela salva no banco, mas nao foi enviada pelo MQTT."
+        }), 502
+
+    except Exception as erro:
+        if conexao:
+            conexao.rollback()
+
+        print("Erro ao enviar estrela:", erro)
+
+        return jsonify({
+            "erro": "Erro ao salvar a estrela no banco."
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if conexao:
+            conexao.close()
 
 
 @app.route("/salvar-coordenadas-obras", methods=["POST"])

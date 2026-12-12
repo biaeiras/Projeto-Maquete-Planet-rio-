@@ -134,4 +134,105 @@ Durante o desenvolvimento, foram realizadas integrações entre:
 A proposta é reunir todas essas funcionalidades em um único sistema interativo, proporcionando uma experiência de visitação integrada entre o ambiente digital e a maquete física.
 
 
+## Configuração do ambiente
 
+Antes de executar o projeto, é necessário criar um ambiente virtual Python dentro da pasta `back`.
+
+### 1. Acesse a pasta do backend
+
+```bash
+cd back
+```
+
+### 2. Crie o ambiente virtual
+
+```bash
+python -m venv venv
+```
+
+### 3. Ative o ambiente virtual
+
+**Windows (CMD):**
+```bash
+venv\Scripts\activate
+```
+
+**Windows (PowerShell):**
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 4. Instale as dependências
+
+```bash
+pip install flask psycopg[binary] python-dotenv flask-cors cryptography paho-mqtt
+```
+
+### 5. Configure o arquivo `.env`
+
+## Configuração do arquivo .env
+
+O projeto utiliza variáveis de ambiente para armazenar informações de conexão com o banco de dados, broker MQTT e chaves de segurança.
+
+Após criar o ambiente virtual, crie um arquivo chamado `.env` dentro da pasta `back`.
+
+O arquivo deve seguir este formato:
+
+```env
+# Configurações do banco de dados PostgreSQL
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=nome_do_banco
+DB_USER=usuario_do_banco
+DB_PASSWORD=sua_senha
+
+# Chaves de segurança da aplicação
+SECRET_KEY=gere_uma_chave_secreta
+FERNET_KEY=gere_uma_chave_fernet
+
+# Configurações da API do ESP32
+ESP32_API_KEY=gere_uma_chave_de_acesso
+
+# Configurações do broker MQTT
+MQTT_BROKER=endereco_do_broker
+MQTT_PORT=8883
+MQTT_USER=usuario_mqtt
+MQTT_PASSWORD=sua_senha_mqtt
+```
+
+**Importante:**
+- Substitua os valores de exemplo pelos dados do seu ambiente.
+- Não utilize aspas nos valores, a menos que necessário.
+- Não compartilhe o arquivo `.env` nem o envie ao GitHub.
+- O arquivo `.env` deve permanecer dentro da pasta `back`.
+
+
+### 6. Execute o backend
+
+```bash
+python app.py
+```
+
+## Dashboard Grafana
+
+O projeto utiliza o Grafana para visualizar e acompanhar os dados registrados durante a utilização da maquete do planetário.
+
+O dashboard apresenta indicadores como:
+
+- Total de escolhas realizadas pelos visitantes.
+- Atrações mais escolhidas.
+- Histórico de escolhas por dia.
+- Total de atrações diferentes escolhidas.
+- Horários de pico de utilização.
+- Total de rotas solicitadas.
+- Total de pesquisas de planetas e constelações.
+- Atrações mais escolhidas como origem e destino.
+
+![Dashboard Grafana](grafana/imagem-grafana/dashboard.png)
+
+### Arquivos do Grafana
+
+Na pasta `grafana/` estão disponíveis:
+
+- `dashboard-museu.json`: arquivo exportado para importação do dashboard no Grafana.
+- `imagens-grafana/`: imagens demonstrativas dos painéis e indicadores.

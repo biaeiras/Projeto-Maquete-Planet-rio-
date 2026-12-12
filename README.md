@@ -236,3 +236,37 @@ Na pasta `grafana/` estão disponíveis:
 
 - `dashboard-museu.json`: arquivo exportado para importação do dashboard no Grafana.
 - `imagens-grafana/`: imagens demonstrativas dos painéis e indicadores.
+
+### 7. Esp32 do observatório
+
+Um ESP32-S3 recebe o nome de um planeta, da Lua ou de uma constelação e move um ponteiro até onde esse alvo está no céu agora. O **motor de passo** da base gira até o azimute, que é a direção. O **servo** em cima dela ajusta a elevação, que é a altura acima do horizonte. A posição é atualizada a cada 60 segundos.
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `src/main.cpp` | O programa. Conecta ao Wi-Fi, acerta o relógio pela internet (NTP, em UTC), recebe o alvo pelo MQTT ou pela Serial, descobre onde ele está e move o motor de passo e o servo. |
+| `src/config.h` | Tudo o que se ajusta: Wi-Fi, local do observatório (latitude, longitude, altitude), pinos, velocidade do motor, pulsos do servo, calibração e intervalo entre consultas. |
+| `src/constelacoes.h` | Tabela com uma estrela brilhante de cada constelação do zodíaco e do Cruzeiro do Sul, guardada em ascensão reta e declinação. Também tem a conta que converte essas coordenadas em azimute e elevação para a hora atual. |
+| `src/testemotor.cpp`, `src/testeservo.cpp` | Testam o motor e o servo sozinhos: `pio run -e testemotor -t upload -t monitor`. |
+| `platformio.ini` | Placa (ESP32-S3) e bibliotecas: AccelStepper, MQTT (256dpi) e ArduinoJson. |
+
+## Como funciona
+
+1. **Planetas e Lua:** a posição vem da API JPL Horizons da NASA.
+2. **Constelações:** a posição é calculada no próprio ESP32 (`constelacoes.h`), porque a Horizons só conhece o sistema solar.
+3. **Movimento:** a base gira até o azimute e o servo vai para a elevação. Se o alvo estiver abaixo do horizonte, a base gira para a direção dele e o ponteiro fica deitado no horizonte.
+
+
+**Monitor Serial** (115200):
+
+| Comando | O que faz |
+|---|---|
+| `mercurio` … `netuno`, `lua` | Aponta para o planeta ou para a Lua e passa a acompanhar |
+| `aries` … `peixes`, `cruzeiro do sul` | Aponta para a constelação e passa a acompanhar |
+| `girar 15` (ou `girar` e, na linha seguinte, `15`) | Gira só a base 15°. Use número negativo para o outro sentido. |
+| `zero` | Define a posição atual da base como zero |
+| `norte` | Aponta para o norte, no horizonte. Serve para conferir a calibração. |
+
+Os nomes podem ter letras maiúsculas, mas precisam ser escritos **sem acento**.
+
